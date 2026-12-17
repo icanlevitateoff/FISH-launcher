@@ -14,6 +14,32 @@ import 'package:uuid/uuid.dart';
 final File rebootBeforeS20DllFile = File(path.join(dllsDirectory.path, "reboot.dll"));
 final File rebootAboveS20DllFile = File(path.join(dllsDirectory.path, "rebootS20.dll"));
 
+/// FishMP's game server DLL: one DLL for every build (it picks the below/above S20 server itself)
+final File fishServerDllFile = File(path.join(dllsDirectory.path, "fishmp.dll"));
+const String kFishServerDllUrl = "https://github.com/icanlevitateoff/Project-FISH-mp/releases/latest/download/fishmp.dll";
+
+/// Downloads fishmp.dll from Project-FISH-mp's latest release. False if it isn't published or can't be written.
+Future<bool> downloadFishServerDll() async {
+    try {
+        final response = await http.get(Uri.parse(kFishServerDllUrl));
+        if(response.statusCode != 200 || response.bodyBytes.length < 2 || response.bodyBytes[0] != 0x4D || response.bodyBytes[1] != 0x5A) {
+            log("[DLL] fishmp.dll isn't available: status code ${response.statusCode}");
+            return false;
+        }
+
+        await fishServerDllFile.parent.create(recursive: true);
+        final temp = File("${fishServerDllFile.path}.tmp");
+        await temp.writeAsBytes(response.bodyBytes, flush: true);
+        await temp.rename(fishServerDllFile.path);
+        await fishServerDllFile.readAsBytes(); // Check implicitly if antivirus doesn't like it
+        log("[DLL] Downloaded fishmp.dll (${response.bodyBytes.length} bytes)");
+        return true;
+    }catch(error) {
+        log("[DLL] Cannot download fishmp.dll: $error");
+        return false;
+    }
+}
+
 const String kRebootBelowS20DownloadUrl =
     "https://nightly.link/Milxnor/Project-Reboot-3.0/workflows/msbuild/master/Reboot.zip";
 const String kRebootAboveS20DownloadUrl =

@@ -88,6 +88,14 @@ class DllController extends GetxController {
           timestamp.value,
           force: force
       );
+      if(needsUpdate || !fishServerDllFile.existsSync()) {
+        if(await downloadFishServerDll()) {
+          timestamp.value = DateTime.now().millisecondsSinceEpoch;
+          status.value = UpdateStatus.success;
+          _listenToFileEvents(GameDll.gameServer);
+          return true;
+        }
+      }
       if(!needsUpdate) {
         status.value = UpdateStatus.success;
         _listenToFileEvents(GameDll.gameServer);
@@ -166,6 +174,10 @@ class DllController extends GetxController {
       case GameDll.gameServer:
         if(customGameServer.value) {
           return (File(customGameServerDll.text), true);
+        }
+
+        if(fishServerDllFile.existsSync()) {
+          return (fishServerDllFile, false);
         }
 
         return (_isS20(version) ? rebootAboveS20DllFile : rebootBeforeS20DllFile, false);
