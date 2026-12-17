@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 import 'package:reboot_common/common.dart';
 import 'package:reboot_launcher/src/controller/backend_controller.dart';
 import 'package:reboot_launcher/src/controller/game_controller.dart';
-import 'package:reboot_launcher/src/controller/hosting_controller.dart';
 import 'package:reboot_launcher/src/controller/settings_controller.dart';
 import 'package:reboot_launcher/src/pager/page_type.dart';
 import 'package:reboot_launcher/src/util/translations.dart';
@@ -65,21 +64,6 @@ void _promptPlayVersion() {
             if(!hasBuilds) {
               await VersionSelector.openDownloadDialog();
             }
-            _promptServerBrowserPage();
-          }
-      )
-  );
-}
-
-void _promptServerBrowserPage() {
-  pageIndex.value = PageType.browser.index;
-  pageOverlayTargetKey.currentState!.showOverlay(
-      text: translations.promptServerBrowserPageText,
-      actionBuilder: (context, onClose) => _buildActionButton(
-          context: context,
-          label: translations.promptServerBrowserPageActionLabel,
-          onTap: () {
-            onClose();
             _promptHostAccount();
           }
       )
@@ -110,101 +94,12 @@ void _promptHostPage() {
           label: translations.promptHostPageActionLabel,
           onTap: () {
             onClose();
-            _promptHostInfo();
+            _promptHostVersion();
           }
       )
   );
 }
 
-
-void _promptHostInfo() {
-  hostInfoOverlayTargetKey.currentState!.showOverlay(
-      text: translations.promptHostInfoText,
-      offset: Offset(-10, 2.5),
-      actionBuilder: (context, onClose) => Row(
-        children: [
-          _buildActionButton(
-              context: context,
-              label: translations.promptHostInfoActionLabelSkip,
-              themed: false,
-              onTap: () {
-                onClose();
-                _promptHostVersion();
-              }
-          ),
-          const SizedBox(width: 12.0),
-          _buildActionButton(
-              context: context,
-              label: translations.promptHostInfoActionLabelConfigure,
-              onTap: () {
-                onClose();
-                hostInfoTileKey.currentState!.openNestedPage();
-                WidgetsBinding.instance.addPostFrameCallback((_) => _promptHostInformation());
-              }
-          )
-        ],
-      )
-  );
-}
-
-void _promptHostInformation() {
-  final hostingController = Get.find<HostingController>();
-  hostingController.nameFocusNode.requestFocus();
-  hostInfoNameOverlayTargetKey.currentState!.showOverlay(
-      text: translations.promptHostInformationText,
-      attachMode: AttachMode.middle,
-      ignoreTargetPointers: false,
-      offset: Offset(100, 0),
-      actionBuilder: (context, onClose) => _buildActionButton(
-          context: context,
-          label: translations.promptHostInformationActionLabel,
-          onTap: () {
-            onClose();
-            _promptHostInformationDescription();
-          }
-      )
-  );
-}
-
-void _promptHostInformationDescription() {
-  final hostingController = Get.find<HostingController>();
-  hostingController.descriptionFocusNode.requestFocus();
-  hostInfoDescriptionOverlayTargetKey.currentState!.showOverlay(
-      text: translations.promptHostInformationDescriptionText,
-      attachMode: AttachMode.middle,
-      ignoreTargetPointers: false,
-      offset: Offset(70, 0),
-      actionBuilder: (context, onClose) => _buildActionButton(
-          context: context,
-          label: translations.promptHostInformationDescriptionActionLabel,
-          onTap: () {
-            onClose();
-            _promptHostInformationPassword();
-          }
-      )
-  );
-}
-
-void _promptHostInformationPassword() {
-  final hostingController = Get.find<HostingController>();
-  hostingController.passwordFocusNode.requestFocus();
-  hostInfoPasswordOverlayTargetKey.currentState!.showOverlay(
-      text: translations.promptHostInformationPasswordText,
-      ignoreTargetPointers: false,
-      attachMode: AttachMode.middle,
-      offset: Offset(25, 0),
-      actionBuilder: (context, onClose) => _buildActionButton(
-          context: context,
-          label: translations.promptHostInformationPasswordActionLabel,
-          onTap: () {
-            onClose();
-            Navigator.of(hostInfoTileKey.currentContext!).pop();
-            currentPageStack.removeLast();
-            WidgetsBinding.instance.addPostFrameCallback((_) => _promptHostVersion());
-          }
-      )
-  );
-}
 
 void _promptHostVersion() {
   hostVersionOverlayTargetKey.currentState!.showOverlay(

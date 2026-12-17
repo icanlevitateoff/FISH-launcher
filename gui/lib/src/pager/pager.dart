@@ -11,7 +11,6 @@ import 'package:reboot_launcher/src/controller/backend_controller.dart';
 import 'package:reboot_launcher/src/controller/dll_controller.dart';
 import 'package:reboot_launcher/src/controller/game_controller.dart';
 import 'package:reboot_launcher/src/controller/hosting_controller.dart';
-import 'package:reboot_launcher/src/controller/server_browser_controller.dart';
 import 'package:reboot_launcher/src/controller/settings_controller.dart';
 import 'package:reboot_launcher/src/pager/page_suggestion.dart';
 import 'package:reboot_launcher/src/util/matchmaker.dart';
@@ -43,7 +42,6 @@ class _RebootPagerState extends State<RebootPager> with WindowListener, Automati
   final BackendController _backendController = Get.find<BackendController>();
   final GameController _gameController = Get.find<GameController>();
   final HostingController _hostingController = Get.find<HostingController>();
-  final ServerBrowserController _serverBrowserController = Get.find<ServerBrowserController>();
   final SettingsController _settingsController = Get.find<SettingsController>();
   final DllController _dllController = Get.find<DllController>();
   final GlobalKey _searchKey = GlobalKey();
@@ -135,12 +133,6 @@ class _RebootPagerState extends State<RebootPager> with WindowListener, Automati
       await windowManager.hide();
     }catch(error) {
       log("[WINDOW] Cannot hide window: $error");
-    }
-
-    try {
-      await _serverBrowserController.removeServer(_hostingController.uuid);
-    }catch(error) {
-      log("[HOSTING] Cannot discard server on exit: $error");
     }
 
     try {

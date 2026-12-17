@@ -14,12 +14,10 @@ import 'package:reboot_launcher/src/controller/dll_controller.dart';
 import 'package:reboot_launcher/src/controller/game_controller.dart';
 import 'package:reboot_launcher/src/controller/hosting_controller.dart';
 import 'package:reboot_launcher/src/controller/linux_controller.dart';
-import 'package:reboot_launcher/src/controller/server_browser_controller.dart';
 import 'package:reboot_launcher/src/controller/settings_controller.dart';
 import 'package:reboot_launcher/src/message/error.dart';
 import 'package:reboot_launcher/src/pager/pager.dart';
 import 'package:reboot_launcher/src/util/os.dart';
-import 'package:reboot_launcher/src/util/url_protocol.dart';
 import 'package:system_theme/system_theme.dart';
 import 'package:version/version.dart';
 import 'package:window_manager/window_manager.dart';
@@ -111,10 +109,6 @@ Future<void> _startApp() async {
         callable: () => Get.put(HostingController(), permanent: true),
         errorFormatter: (error) => "Cannot create backend controller: $error"
     );
-    await runCatching(
-        callable: () => Get.put(ServerBrowserController(), permanent: true),
-        errorFormatter: (error) => "Cannot create browser controller: $error"
-    );
     final settingsController = await runCatching(
         callable: () => Get.put(SettingsController(), permanent: true),
         errorFormatter: (error) => "Cannot create settings controller: $error"
@@ -166,10 +160,6 @@ Future<void> _startApp() async {
           }
         },
         errorFormatter: (error) => "Cannot configure window: $error"
-    );
-    runCatching(
-        callable: () => registerUrlProtocol(kCustomUrlSchema, arguments: ['%s']),
-        errorFormatter: (error) => "Cannot configure custom url scheme: $error"
     );
   }catch(error) {
     errors.add("Uncaught error: $error");

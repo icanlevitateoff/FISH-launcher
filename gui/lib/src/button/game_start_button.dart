@@ -13,7 +13,6 @@ import 'package:reboot_launcher/src/controller/backend_controller.dart';
 import 'package:reboot_launcher/src/controller/dll_controller.dart';
 import 'package:reboot_launcher/src/controller/game_controller.dart';
 import 'package:reboot_launcher/src/controller/hosting_controller.dart';
-import 'package:reboot_launcher/src/controller/server_browser_controller.dart';
 import 'package:reboot_launcher/src/message/backend.dart';
 import 'package:reboot_launcher/src/util/matchmaker.dart';
 import 'package:reboot_launcher/src/util/translations.dart';
@@ -41,7 +40,6 @@ class _LaunchButtonState extends State<LaunchButton> {
   final HostingController _hostingController = Get.find<HostingController>();
   final BackendController _backendController = Get.find<BackendController>();
   final DllController _dllController = Get.find<DllController>();
-  final ServerBrowserController _serverBrowserController = Get.find<ServerBrowserController>();
 
   InfoBarEntry? _gameClientInfoBar;
   InfoBarEntry? _gameServerInfoBar;
@@ -251,7 +249,6 @@ class _LaunchButtonState extends State<LaunchButton> {
         child: linkedHosting
     );
     if(host){
-      _serverBrowserController.removeServer(_hostingController.uuid);
       _hostingController.instance.value = instance;
     }else{
       _gameController.instance.value = instance;
@@ -513,8 +510,6 @@ class _LaunchButtonState extends State<LaunchButton> {
         return;
       }
 
-      final serverBrowserEntry = await _hostingController.createServerBrowserEntry();
-      await _serverBrowserController.addServer(serverBrowserEntry);
       showRebootInfoBar(
           translations.gameServerStarted,
           severity: InfoBarSeverity.success,
@@ -632,10 +627,6 @@ class _LaunchButtonState extends State<LaunchButton> {
 
     log("[${host ? 'HOST' : 'GAME'}] Called stop with reason $reason, error data $error $stackTrace");
     log("[${host ? 'HOST' : 'GAME'}] Caller: ${StackTrace.current}");
-    if(host) {
-      _serverBrowserController.removeServer(_hostingController.uuid);
-    }
-
     if(reason == _StopReason.normal) {
       instance?.launched = true;
     }
