@@ -167,6 +167,7 @@ class _RebootPagerState extends State<RebootPager> with WindowListener, Automati
       }
     }
 
+    flushLog();
     exit(0);
   }
 

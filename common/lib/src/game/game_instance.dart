@@ -34,6 +34,7 @@ class GameInstance {
 
   void _kill() {
     if(!killed) {
+      log("[${host ? 'HOST' : 'GAME'}] Killing game instance $version (pid $gamePid), caller: ${StackTrace.current}");
       launched = true;
       killed = true;
       killProcessById(gamePid);

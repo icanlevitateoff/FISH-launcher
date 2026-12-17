@@ -576,6 +576,7 @@ class ProtonProcess implements Process {
       return false;
     }
 
+    log("[PROTON] Killing $id");
     unawaited(_simple("kill"));
     return true;
   }
