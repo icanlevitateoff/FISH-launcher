@@ -24,13 +24,22 @@ bool get isWin11 {
   return intBuild != null && intBuild > 22000;
 }
 
+// Runs inside compute(), where plugins registered on the main isolate don't exist.
+void _ensurePickerPlatform() {
+  if(Platform.isWindows) {
+    FilePicker.platform = FilePickerWindows();
+  } else if(Platform.isLinux) {
+    FilePicker.platform = FilePickerLinux();
+  }
+}
+
 Future<String?> openFolderPicker(String title) async {
-  _setupFilePicker();
+  _ensurePickerPlatform();
   return await FilePicker.platform.getDirectoryPath(dialogTitle: title);
 }
 
 Future<String?> openFilePicker(String extension) async {
-  _setupFilePicker();
+  _ensurePickerPlatform();
   var result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowMultiple: false,
@@ -41,17 +50,6 @@ Future<String?> openFilePicker(String extension) async {
   }
 
   return result.files.first.path;
-}
-
-// The pickers run in a background isolate (compute), where plugins aren't
-// registered, so the implementation has to be set by hand. The Linux one
-// shells out to zenity/kdialog, which works from any isolate.
-void _setupFilePicker() {
-  if(Platform.isWindows) {
-    FilePicker.platform = FilePickerWindows();
-  }else if(Platform.isLinux) {
-    FilePicker.platform = FilePickerLinux();
-  }
 }
 
 bool get isDarkMode =>
