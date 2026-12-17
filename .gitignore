@@ -1,0 +1,5 @@
+# Linux build output
+dist/
+
+# Built by linux/build.sh (make -C linux/broker)
+gui/assets/build/reboot-broker.exe

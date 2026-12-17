@@ -13,6 +13,7 @@ import 'package:reboot_launcher/src/controller/backend_controller.dart';
 import 'package:reboot_launcher/src/controller/dll_controller.dart';
 import 'package:reboot_launcher/src/controller/game_controller.dart';
 import 'package:reboot_launcher/src/controller/hosting_controller.dart';
+import 'package:reboot_launcher/src/controller/linux_controller.dart';
 import 'package:reboot_launcher/src/controller/server_browser_controller.dart';
 import 'package:reboot_launcher/src/controller/settings_controller.dart';
 import 'package:reboot_launcher/src/message/error.dart';
@@ -52,7 +53,7 @@ Future<void> _startApp() async {
     required String Function(Object) errorFormatter
   }) async {
     try {
-      return callable();
+      return await callable();
     }catch(error) {
       errors.add(errorFormatter(error));
       return null;
@@ -89,6 +90,9 @@ Future<void> _startApp() async {
           await GetStorage(SettingsController.storageName, settingsDirectory.path).initStorage;
           await GetStorage(HostingController.storageName, settingsDirectory.path).initStorage;
           await GetStorage(DllController.storageName, settingsDirectory.path).initStorage;
+          if(Platform.isLinux) {
+            await GetStorage(LinuxController.storageName, settingsDirectory.path).initStorage;
+          }
         },
         errorFormatter:   (error) {
           appWithNoStorage = true;
@@ -119,12 +123,20 @@ Future<void> _startApp() async {
         callable: () => Get.put(DllController(), permanent: true),
         errorFormatter: (error) => "Cannot create dll controller: $error"
     );
+    if(Platform.isLinux) {
+      await runCatching(
+          callable: () => Get.put(LinuxController(), permanent: true),
+          errorFormatter: (error) => "Cannot create linux controller: $error"
+      );
+    }
     await runCatching(
         callable: () async {
           try {
             await SystemTheme.accentColor.load();
             await windowManager.ensureInitialized();
-            await Window.initialize();
+            if(Platform.isWindows) {
+              await Window.initialize();
+            }
             if(settingsController != null) {
               final size = Size(settingsController.width, settingsController.height);
               await windowManager.setSize(size);
@@ -142,7 +154,7 @@ Future<void> _startApp() async {
             }
             await windowManager.setPreventClose(true);
             await windowManager.setResizable(true);
-            if(isWin11) {
+            if(Platform.isWindows && isWin11) {
               await Window.setEffect(
                   effect: WindowEffect.acrylic,
                   color: Colors.green,
@@ -209,6 +221,7 @@ class _RebootApplicationState extends State<RebootApplication> {
       brightness: brightness,
       accentColor: SystemTheme.accentColor.accent.toAccentColor(),
       visualDensity: VisualDensity.standard,
-      scaffoldBackgroundColor: Colors.transparent
+      // The acrylic effect behind the window only exists on Windows
+      scaffoldBackgroundColor: Platform.isWindows ? Colors.transparent : null
   );
 }

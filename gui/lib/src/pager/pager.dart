@@ -167,6 +167,14 @@ class _RebootPagerState extends State<RebootPager> with WindowListener, Automati
       log("[ARIA] Cannot stop aria server on exit: $error");
     }
 
+    if(Platform.isLinux) {
+      try {
+        await ProtonBroker.instance.shutdown();
+      }catch(error) {
+        log("[PROTON] Cannot stop Proton on exit: $error");
+      }
+    }
+
     exit(0);
   }
 
@@ -527,13 +535,13 @@ class _RebootPagerState extends State<RebootPager> with WindowListener, Automati
         selectionHeightStyle: BoxHeightStyle.max,
         itemBuilder: (context, item) => ListTile(
             onPressed: () {
-              pageIndex.value = item.value.pageIndex;
+              pageIndex.value = item.value!.pageIndex;
               _searchController.clear();
               _searchFocusNode.unfocus();
             },
             leading: item.child,
             title: Text(
-                item.value.name,
+                item.value!.name,
                 overflow: TextOverflow.clip,
                 maxLines: 1
             )

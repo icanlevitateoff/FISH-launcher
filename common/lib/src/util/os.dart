@@ -11,6 +11,12 @@ import 'package:path/path.dart' as path;
 bool useDefaultPath = false;
 
 Directory get installationDirectory {
+  if(Platform.isLinux) {
+    // The Linux bundle usually lives in a read-only location (/opt, /usr/lib),
+    // so everything the launcher writes goes into the XDG data directory
+    return linuxDataDirectory;
+  }
+
   if(useDefaultPath) {
     final dir = Directory('$_home/Reboot Launcher');
     dir.createSync(recursive: true);
@@ -18,6 +24,20 @@ Directory get installationDirectory {
   }else {
     return File(Platform.resolvedExecutable).parent;
   }
+}
+
+/// The directory that contains the launcher executable (and its bundled assets)
+Directory get executableDirectory => File(Platform.resolvedExecutable).parent;
+
+/// $XDG_DATA_HOME/fish-launcher, defaults to ~/.local/share/fish-launcher
+Directory get linuxDataDirectory {
+  final xdgDataHome = Platform.environment["XDG_DATA_HOME"];
+  final base = xdgDataHome != null && xdgDataHome.isNotEmpty
+      ? xdgDataHome
+      : path.join(_home, ".local", "share");
+  final dir = Directory(path.join(base, "fish-launcher"));
+  dir.createSync(recursive: true);
+  return dir;
 }
 
 
@@ -34,6 +54,10 @@ String get _home {
 }
 
 String? get antiVirusName {
+  if(!Platform.isWindows) {
+    return null;
+  }
+
   final pLoc = calloc<COMObject>();
   final rclsid = GUIDFromString(CLSID_WbemLocator);
   final riid = GUIDFromString(IID_IWbemLocator);
@@ -137,24 +161,31 @@ String? get antiVirusName {
   return result;
 }
 
-String get defaultAntiVirusName => "Windows Defender";
+String get defaultAntiVirusName => Platform.isWindows ? "Windows Defender" : "your antivirus";
 
-Directory get dllsDirectory => Directory("${installationDirectory.path}\\dlls");
+Directory get dllsDirectory => Directory(path.join(installationDirectory.path, "dlls"));
 
 Directory get assetsDirectory {
-  final directory = Directory("${installationDirectory.path}\\data\\flutter_assets\\assets");
+  // On Linux the assets ship with the (read-only) bundle, not in the data directory
+  final base = Platform.isLinux ? executableDirectory : installationDirectory;
+  final directory = Directory(path.join(base.path, "data", "flutter_assets", "assets"));
   if(directory.existsSync()) {
     return directory;
   }
 
-  return installationDirectory;
+  return base;
 }
 
 Directory get settingsDirectory =>
-    Directory("${installationDirectory.path}\\settings");
+    Directory(path.join(installationDirectory.path, "settings"));
 
-Directory get tempDirectory =>
-    Directory(Platform.environment["Temp"]!);
+Directory get tempDirectory {
+  if(Platform.isWindows) {
+    return Directory(Platform.environment["Temp"]!);
+  }
+
+  return Directory.systemTemp;
+}
 
 Future<bool> delete(FileSystemEntity file) async {
   try {
@@ -213,6 +244,10 @@ bool isLocalHost(String host) => host.trim() == "127.0.0.1"
     || host.trim() == "0.0.0.0";
 
 bool killProcessByPort(int port) {
+  if(Platform.isLinux) {
+    return killLinuxProcessByPort(port);
+  }
+
   var pTcpTable = calloc<_MIB_TCPTABLE_OWNER_PID>();
   final dwSize = calloc<DWORD>();
   dwSize.value = 0;
@@ -290,6 +325,16 @@ Future<void> injectDll(int pid, File file) async {
     throw "${path.basename(file.path)} is not accessible";
   }
 
+  if(Platform.isLinux) {
+    final process = ProtonProcess.byPid(pid);
+    if(process == null) {
+      throw "No Proton process with pid $pid";
+    }
+
+    await process.inject(file);
+    return;
+  }
+
   final process = OpenProcess(0x43A, FALSE, pid);
 
   final processAddress = GetProcAddress(
@@ -341,6 +386,10 @@ Future<void> injectDll(int pid, File file) async {
 }
 
 Future<bool> startElevatedProcess({required String executable, required String args, bool window = false}) async {
+  if(!Platform.isWindows) {
+    throw UnsupportedError("Elevated processes are only supported on Windows");
+  }
+
   var shellInput = calloc<SHELLEXECUTEINFO>();
   shellInput.ref.lpFile = executable.toNativeUtf16();
   shellInput.ref.lpParameters = args.toNativeUtf16();
@@ -355,6 +404,27 @@ Future<Process> startProcess({required File executable, List<String>? args, bool
   log("[PROCESS] Starting process on ${executable.path} with $args (useTempBatch: $useTempBatch, window: $window, name: $name, environment: $environment)");
   final argsOrEmpty = args ?? [];
   final workingDirectory = _getWorkingDirectory(executable);
+  if(Platform.isLinux) {
+    if(path.extension(executable.path).toLowerCase() == ".exe") {
+      // Windows executables run inside GE-Proton, in the Steam Linux Runtime
+      return await ProtonProcess.start(
+          executable: executable,
+          args: argsOrEmpty,
+          workingDirectory: workingDirectory,
+          name: name ?? path.basenameWithoutExtension(executable.path),
+          environment: environment
+      );
+    }
+
+    final process = await Process.start(
+        executable.path,
+        argsOrEmpty,
+        workingDirectory: workingDirectory,
+        environment: environment
+    );
+    return _ExtendedProcess(process, true);
+  }
+
   if(useTempBatch) {
     final tempScriptDirectory = await tempDirectory.createTemp("reboot_launcher_process");
     final tempScriptFile = File("${tempScriptDirectory.path}\\process.bat");
@@ -401,6 +471,16 @@ final _NtSuspendProcess = _ntdll.lookupFunction<Int32 Function(IntPtr hWnd),
     int Function(int hWnd)>('NtSuspendProcess');
 
 bool suspend(int pid) {
+  if(Platform.isLinux) {
+    final process = ProtonProcess.byPid(pid);
+    if(process != null) {
+      process.suspend();
+      return true;
+    }
+
+    return Process.killPid(pid, ProcessSignal.sigstop);
+  }
+
   final processHandle = OpenProcess(PROCESS_SUSPEND_RESUME, FALSE, pid);
   try {
     return _NtSuspendProcess(processHandle) == 0;
@@ -410,12 +490,35 @@ bool suspend(int pid) {
 }
 
 bool resume(int pid) {
+  if(Platform.isLinux) {
+    final process = ProtonProcess.byPid(pid);
+    if(process != null) {
+      process.resume();
+      return true;
+    }
+
+    return Process.killPid(pid, ProcessSignal.sigcont);
+  }
+
   final processHandle = OpenProcess(PROCESS_SUSPEND_RESUME, FALSE, pid);
   try {
     return _NtResumeProcess(processHandle) == 0;
   } finally {
     CloseHandle(processHandle);
   }
+}
+
+/// Kills a process started by [startProcess].
+/// On Linux, Windows processes are owned by the Proton broker and must be killed through it.
+bool killProcessById(int pid, [ProcessSignal signal = ProcessSignal.sigabrt]) {
+  if(Platform.isLinux) {
+    final process = ProtonProcess.byPid(pid);
+    if(process != null) {
+      return process.kill(signal);
+    }
+  }
+
+  return Process.killPid(pid, signal);
 }
 
 final class _ExtendedProcess implements Process {

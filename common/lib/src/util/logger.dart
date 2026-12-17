@@ -2,12 +2,13 @@ import 'dart:io';
 
 import 'package:reboot_common/common.dart';
 import 'package:synchronized/extension.dart';
+import 'package:path/path.dart' as path;
 
 final File launcherLogFile = _createLoggingFile();
 bool enableLoggingToConsole = true;
 
 File _createLoggingFile() {
-  final file = File("${installationDirectory.path}\\launcher.log");
+  final file = File(path.join(installationDirectory.path, "launcher.log"));
   file.parent.createSync(recursive: true);
   if(file.existsSync()) {
     file.deleteSync();

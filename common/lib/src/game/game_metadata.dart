@@ -312,6 +312,17 @@ Future<String> extractGameVersion(Directory directory) => Isolate.run(() async {
   }
 
   log("[VERSION] Extracting game version from ${crashReportClients.last.path}(default: $defaultGameVersion)");
+  if(!Platform.isWindows) {
+    // No shell property store outside of Windows: read the version resource strings directly
+    final valueStr = await _findFortniteVersionString(crashReportClients.last);
+    if(valueStr == null) {
+      log("[VERSION] Using default value");
+      return defaultGameVersion;
+    }
+
+    return _parseFortniteVersionString(valueStr, defaultGameVersion);
+  }
+
   final filePathPtr = crashReportClients.last.path.toNativeUtf16();
   final pPropertyStore = calloc<COMObject>();
   final iidPropertyStore = GUIDFromString(IID_IPropertyStore);
@@ -358,19 +369,7 @@ Future<String> extractGameVersion(Directory directory) => Isolate.run(() async {
         final valueStr = pv.ref.pwszVal.toDartString();
         final headerIndex = valueStr.indexOf("++Fortnite");
         if (headerIndex != -1) {
-          log("[VERSION] Found value string: $valueStr");
-          var gameVersion = valueStr.substring(valueStr.indexOf("-", headerIndex) + 1);
-          log("[VERSION] Game version: $gameVersion");
-          if(gameVersion == "Cert" || gameVersion == "Next") {
-            final engineVersion = valueStr.substring(0, valueStr.indexOf("+"));
-            log("[VERSION] Engine version: $engineVersion");
-            final engineVersionParts = engineVersion.split("-");
-            final engineVersionBuild = int.parse(engineVersionParts[1]);
-            log("[VERSION] Engine build: $engineVersionBuild");
-            gameVersion = _buildToGameVersion[engineVersionBuild] ?? defaultGameVersion;
-          }
-          log("[VERSION] Parsed game version: $gameVersion");
-          return gameVersion;
+          return _parseFortniteVersionString(valueStr, defaultGameVersion);
         }
       }
     }
@@ -381,3 +380,59 @@ Future<String> extractGameVersion(Directory directory) => Isolate.run(() async {
   log("[VERSION] Using default value");
   return defaultGameVersion;
 });
+
+String _parseFortniteVersionString(String valueStr, String defaultGameVersion) {
+  final headerIndex = valueStr.indexOf("++Fortnite");
+  log("[VERSION] Found value string: $valueStr");
+  var gameVersion = valueStr.substring(valueStr.indexOf("-", headerIndex) + 1);
+  log("[VERSION] Game version: $gameVersion");
+  if(gameVersion == "Cert" || gameVersion == "Next") {
+    final engineVersion = valueStr.substring(0, valueStr.indexOf("+"));
+    log("[VERSION] Engine version: $engineVersion");
+    final engineVersionParts = engineVersion.split("-");
+    final engineVersionBuild = int.tryParse(engineVersionParts.length > 1 ? engineVersionParts[1] : "");
+    log("[VERSION] Engine build: $engineVersionBuild");
+    gameVersion = _buildToGameVersion[engineVersionBuild] ?? defaultGameVersion;
+  }
+  log("[VERSION] Parsed game version: $gameVersion");
+  return gameVersion;
+}
+
+/// Finds the UTF-16 string containing "++Fortnite" in the version resource of a PE file
+Future<String?> _findFortniteVersionString(File file) async {
+  final Uint8List bytes;
+  try {
+    bytes = await file.readAsBytes();
+  }catch(error) {
+    log("[VERSION] Cannot read ${file.path}: $error");
+    return null;
+  }
+
+  final needle = "++Fortnite".codeUnits.expand((unit) => [unit & 0xFF, unit >> 8]).toList();
+  outer:
+  for(var i = 0; i + needle.length <= bytes.length; i += 2) {
+    for(var j = 0; j < needle.length; j++) {
+      if(bytes[i + j] != needle[j]) {
+        continue outer;
+      }
+    }
+
+    var start = i;
+    while(start >= 2 && (bytes[start - 2] != 0 || bytes[start - 1] != 0)) {
+      start -= 2;
+    }
+
+    var end = i;
+    while(end + 1 < bytes.length && (bytes[end] != 0 || bytes[end + 1] != 0)) {
+      end += 2;
+    }
+
+    final units = <int>[];
+    for(var k = start; k + 1 < end; k += 2) {
+      units.add(bytes[k] | (bytes[k + 1] << 8));
+    }
+    return String.fromCharCodes(units);
+  }
+
+  return null;
+}

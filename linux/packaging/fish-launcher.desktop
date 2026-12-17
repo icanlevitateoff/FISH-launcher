@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Reboot Launcher (FishMP)
+Comment=Play and host Fortnite private servers through GE-Proton
+Exec=fish-launcher %u
+Icon=fish-launcher
+Terminal=false
+Categories=Game;
+StartupWMClass=dev.fishmp.FishLauncher
+MimeType=x-scheme-handler/reboot;

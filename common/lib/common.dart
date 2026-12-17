@@ -19,3 +19,7 @@ export 'package:reboot_common/src/game/game_version.dart';
 export 'package:reboot_common/src/util/extensions.dart';
 export 'package:reboot_common/src/util/logger.dart';
 export 'package:reboot_common/src/util/os.dart';
+
+
+export 'package:reboot_common/src/linux/linux_os.dart';
+export 'package:reboot_common/src/linux/proton.dart';

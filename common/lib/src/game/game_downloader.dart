@@ -11,13 +11,17 @@ import 'dart:isolate';
 import 'package:uuid/uuid.dart';
 
 
-final File rebootBeforeS20DllFile = File("${dllsDirectory.path}\\reboot.dll");
-final File rebootAboveS20DllFile = File("${dllsDirectory.path}\\rebootS20.dll");
+final File rebootBeforeS20DllFile = File(path.join(dllsDirectory.path, "reboot.dll"));
+final File rebootAboveS20DllFile = File(path.join(dllsDirectory.path, "rebootS20.dll"));
 
 const String kRebootBelowS20DownloadUrl =
     "https://nightly.link/Milxnor/Project-Reboot-3.0/workflows/msbuild/master/Reboot.zip";
 const String kRebootAboveS20DownloadUrl =
     "https://nightly.link/Milxnor/Project-Reboot-3.0/workflows/msbuild/master/RebootS20.zip";
+
+// Referenced by downloadRebootDll but never defined upstream: retry the same mirrors
+const String _kRebootBelowS20FallbackDownloadUrl = kRebootBelowS20DownloadUrl;
+const String _kRebootAboveS20FallbackDownloadUrl = kRebootAboveS20DownloadUrl;
 
 const String kStopBuildDownloadSignal = "kill";
 
@@ -117,7 +121,7 @@ final List<GameBuild> downloadableBuilds = [
 
 Future<void> downloadArchiveBuild(GameBuildDownloadOptions options) async {
     final fileName = options.build.link.substring(options.build.link.lastIndexOf("/") + 1);
-    final outputFile = File("${options.destination.path}\\.build\\$fileName");
+    final outputFile = File(path.join(options.destination.path, ".build", fileName));
     Timer? timer;
     try {
         final stopped = _setupLifecycle(options);
@@ -206,10 +210,7 @@ Future<void> downloadArchiveBuild(GameBuildDownloadOptions options) async {
 
 Future<void> _startAriaServer() async {
     await stopDownloadServer();
-    final aria2c = File("${assetsDirectory.path}\\build\\aria2c.exe");
-    if(!aria2c.existsSync()) {
-        throw "Missing aria2c.exe at ${aria2c.path}";
-    }
+    final aria2c = await _findTool("aria2c", "aria2c.exe", "aria2");
 
     final process = await startProcess(
         executable: aria2c,
@@ -235,6 +236,29 @@ Future<void> _startAriaServer() async {
         await Future.delayed(const Duration(seconds: 1));
     }
     throw "cannot start download server (timeout exceeded)";
+}
+
+// On Windows the arguments go through a batch file, so paths must be quoted.
+// On Linux they are passed as they are.
+String _quote(String value) => Platform.isWindows ? '"$value"' : value;
+
+/// The bundled Windows tool, or on Linux the native one from PATH
+Future<File> _findTool(String linuxName, String windowsName, String archPackage) async {
+    if(Platform.isLinux) {
+        final result = await Process.run("which", [linuxName]);
+        if(result.exitCode == 0) {
+            return File((result.stdout as String).trim());
+        }
+
+        throw "Missing $linuxName: install it with sudo pacman -S $archPackage";
+    }
+
+    final file = File(path.join(assetsDirectory.path, "build", windowsName));
+    if(!file.existsSync()) {
+        throw "Missing $windowsName at ${file.path}";
+    }
+
+    return file;
 }
 
 Future<bool> _isAriaRunning() async {
@@ -311,19 +335,16 @@ Future<void> _extractArchive(Completer<dynamic> stopped, String extension, File 
     Process? process;
     switch (extension.toLowerCase()) {
         case ".zip":
-            final sevenZip = File("${assetsDirectory.path}\\build\\7zip.exe");
-            if(!sevenZip.existsSync()) {
-                throw "Missing 7zip.exe";
-            }
+            final sevenZip = await _findTool("7z", "7zip.exe", "7zip");
 
             process = await startProcess(
                 executable: sevenZip,
                 args: [
                     "x",
                     "-bsp1",
-                    '-o"${options.destination.path}"',
+                    '-o${_quote(options.destination.path)}',
                     "-y",
-                    '"${tempFile.path}"'
+                    _quote(tempFile.path)
                 ],
             );
             var completed = false;
@@ -367,19 +388,16 @@ Future<void> _extractArchive(Completer<dynamic> stopped, String extension, File 
             });
             break;
         case ".rar":
-            final winrar = File("${assetsDirectory.path}\\build\\winrar.exe");
-            if(!winrar.existsSync()) {
-                throw "Missing winrar.exe";
-            }
+            final winrar = await _findTool("unrar", "winrar.exe", "unrar");
 
             process = await startProcess(
                 executable: winrar,
                 args: [
                     "x",
                     "-o+",
-                    '"${tempFile.path}"',
-                    "*.*",
-                    '"${options.destination.path}"'
+                    _quote(tempFile.path),
+                    if(Platform.isWindows) "*.*",
+                    Platform.isWindows ? _quote(options.destination.path) : "${options.destination.path}/"
                 ]
             );
             var completed = false;
@@ -520,7 +538,7 @@ Future<bool> downloadRebootDll(File file, String url, bool aboveS20) async {
         }
 
         outputDir = await installationDirectory.createTemp("reboot_out");
-        final tempZip = File("${outputDir.path}\\reboot.zip");
+        final tempZip = File(path.join(outputDir.path, "reboot.zip"));
 
         try {
             await tempZip.writeAsBytes(response.bodyBytes, flush: true); // Write reboot.zip to disk

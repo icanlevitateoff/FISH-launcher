@@ -16,6 +16,8 @@ Install the launcher easily from the [releases](https://github.com/Auties00/Rebo
   
 - GUI: Stable graphical user interface to play and host Fortnite S0-14
 
+- LINUX: Native Linux build of the GUI for Arch/CachyOS. Fortnite runs through GE-Proton in the Steam Linux Runtime (umu-launcher). See [documentation/en/Linux.md](documentation/en/Linux.md)
+
 ## Preview 
 
 - GUI

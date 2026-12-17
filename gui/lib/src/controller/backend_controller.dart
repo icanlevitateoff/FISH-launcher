@@ -9,6 +9,7 @@ import 'package:reboot_common/common.dart';
 import 'package:reboot_launcher/main.dart';
 import 'package:reboot_launcher/src/util/keyboard.dart';
 import 'package:reboot_launcher/src/messenger/info_bar.dart';
+import 'package:path/path.dart' as path;
 
 typedef BackendInteractiveEventHandler = InfoBarEntry? Function(AuthBackendType, AuthBackendResult);
 
@@ -93,7 +94,7 @@ class BackendController extends GetxController {
   }
 
   Future<void> _writeConsoleKey(PhysicalKeyboardKey keyValue) async {
-    final defaultInput = File("${backendDirectory.path}\\CloudStorage\\DefaultInput.ini");
+    final defaultInput = File(path.join(backendDirectory.path, "CloudStorage", "DefaultInput.ini"));
     await defaultInput.parent.create(recursive: true);
     await defaultInput.writeAsString("[/Script/Engine.InputSettings]\n+ConsoleKeys=Tilde\n+ConsoleKeys=${keyValue.unrealEngineName}", flush: true);
   }

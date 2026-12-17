@@ -204,13 +204,13 @@ class DllController extends GetxController {
   String getDefaultDllPath(GameDll dll) {
     switch(dll) {
       case GameDll.console:
-        return "${dllsDirectory.path}\\console.dll";
+        return path.join(dllsDirectory.path, "console.dll");
       case GameDll.auth:
-        return "${dllsDirectory.path}\\sinum.dll";
+        return path.join(dllsDirectory.path, "sinum.dll");
       case GameDll.gameServer:
-        return "${dllsDirectory.path}\\reboot.dll";
+        return path.join(dllsDirectory.path, "reboot.dll");
       case GameDll.memoryLeak:
-        return "${dllsDirectory.path}\\memory.dll";
+        return path.join(dllsDirectory.path, "memory.dll");
     }
   }
 

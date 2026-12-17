@@ -1,0 +1,40 @@
+# Arch Linux / CachyOS package for the Linux launcher.
+#
+# Uses the tarball made by linux/build.sh (or the "fish-launcher-linux-x64"
+# artifact of the Linux GitHub Actions build): put it next to this file, then
+#   makepkg -si
+pkgname=fish-launcher
+pkgver=10.0.9
+pkgrel=1
+pkgdesc="Reboot launcher for Fortnite private servers, running the game through GE-Proton in the Steam Linux Runtime"
+arch=('x86_64')
+url="https://github.com/icanlevitateoff/fish-launcher"
+license=('custom')
+depends=(
+  'gtk3'
+  'umu-launcher'   # runs GE-Proton inside the Steam Linux Runtime (sniper)
+  'aria2'          # build downloads
+  '7zip'           # .zip builds
+  'unrar'          # .rar builds
+  'libnotify'
+  'xdg-utils'
+  'xz'
+)
+optdepends=(
+  'zenity: progress dialogs from umu while it downloads the runtime on first start'
+)
+options=('!strip' '!debug')
+source=("fish-launcher-linux-x64.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  install -dm755 "$pkgdir/opt/$pkgname"
+  cp -r "$srcdir/fish-launcher/." "$pkgdir/opt/$pkgname/"
+  rm -f "$pkgdir/opt/$pkgname/fish-launcher.desktop" "$pkgdir/opt/$pkgname/fish-launcher.png"
+
+  install -dm755 "$pkgdir/usr/bin"
+  ln -s "/opt/$pkgname/fish-launcher" "$pkgdir/usr/bin/fish-launcher"
+
+  install -Dm644 "$srcdir/fish-launcher/fish-launcher.desktop" "$pkgdir/usr/share/applications/fish-launcher.desktop"
+  install -Dm644 "$srcdir/fish-launcher/fish-launcher.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/fish-launcher.png"
+}

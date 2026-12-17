@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:reboot_common/common.dart';
 
 
@@ -38,12 +36,12 @@ class GameInstance {
     if(!killed) {
       launched = true;
       killed = true;
-      Process.killPid(gamePid, ProcessSignal.sigabrt);
+      killProcessById(gamePid);
       if (launcherPid != null) {
-        Process.killPid(launcherPid!, ProcessSignal.sigabrt);
+        killProcessById(launcherPid!);
       }
       if (eacPid != null) {
-        Process.killPid(eacPid!, ProcessSignal.sigabrt);
+        killProcessById(eacPid!);
       }
     }
   }

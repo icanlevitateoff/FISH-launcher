@@ -25,12 +25,16 @@ bool get isWin11 {
 }
 
 Future<String?> openFolderPicker(String title) async {
-  FilePicker.platform = FilePickerWindows();
+  if(Platform.isWindows) {
+    FilePicker.platform = FilePickerWindows();
+  }
   return await FilePicker.platform.getDirectoryPath(dialogTitle: title);
 }
 
 Future<String?> openFilePicker(String extension) async {
-  FilePicker.platform = FilePickerWindows();
+  if(Platform.isWindows) {
+    FilePicker.platform = FilePickerWindows();
+  }
   var result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowMultiple: false,
@@ -44,7 +48,7 @@ Future<String?> openFilePicker(String extension) async {
 }
 
 bool get isDarkMode =>
-    SchedulerBinding.instance.platformDispatcher.platformBrightness.isDark;
+    SchedulerBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
 
 extension WindowManagerExtension on WindowManager {
   Future<void> maximizeOrRestore() async => await windowManager.isMaximized() ? windowManager.restore() : windowManager.maximize();
