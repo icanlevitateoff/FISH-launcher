@@ -444,7 +444,11 @@ class _LaunchButtonState extends State<LaunchButton> {
         await _injectOrShowError(GameDll.memoryLeak, host);
       }
       if(!host){
-        await _injectOrShowError(GameDll.console, host);
+        if(_supportsConsoleDll(instance.version)) {
+          await _injectOrShowError(GameDll.console, host);
+        }else {
+          log("[GAME] Not injecting the console DLL: it crashes on ${instance.version}");
+        }
         _onGameClientInjected();
       }else {
         final gameServerPort = int.tryParse(_dllController.gameServerPort.text);
@@ -454,6 +458,15 @@ class _LaunchButtonState extends State<LaunchButton> {
         await _injectOrShowError(GameDll.gameServer, host);
         _onGameServerInjected();
       }
+    }
+  }
+
+  // Upstream's prebuilt console.dll reads a null string and crashes the client on 26.30
+  bool _supportsConsoleDll(String version) {
+    try {
+      return Version.parse(version).major < 26;
+    } on FormatException catch(_) {
+      return !version.trim().startsWith("26.");
     }
   }
 
