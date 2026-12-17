@@ -9,7 +9,7 @@ the same container Steam uses for Proton games.
 
 1. Install the runtime dependencies:
    ```sh
-   sudo pacman -S --needed umu-launcher gtk3 aria2 7zip unrar libnotify xdg-utils
+   sudo pacman -S --needed umu-launcher gtk3 aria2 7zip unrar libnotify xdg-utils zenity
    ```
 2. Get `fish-launcher-linux-x64.tar.gz`, either from the **Linux build** GitHub Actions
    run (download the `fish-launcher-linux-x64` artifact and unzip it) or by building it

@@ -5,7 +5,7 @@
 #   makepkg -si
 pkgname=fish-launcher
 pkgver=10.0.9
-pkgrel=1
+pkgrel=2
 pkgdesc="Reboot launcher for Fortnite private servers, running the game through GE-Proton in the Steam Linux Runtime"
 arch=('x86_64')
 url="https://github.com/icanlevitateoff/fish-launcher"
@@ -19,9 +19,7 @@ depends=(
   'libnotify'
   'xdg-utils'
   'xz'
-)
-optdepends=(
-  'zenity: progress dialogs from umu while it downloads the runtime on first start'
+  'zenity'         # file and folder pickers (kdialog also works)
 )
 options=('!strip' '!debug')
 source=("fish-launcher-linux-x64.tar.gz")
