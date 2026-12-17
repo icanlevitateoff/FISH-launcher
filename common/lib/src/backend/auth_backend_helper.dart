@@ -27,8 +27,11 @@ Directory _resolveBackendDirectory() {
           continue;
         }
 
-        final target = File(path.join(writable.path, path.relative(entity.path, from: bundled.path)));
-        if(!target.existsSync()) {
+        final relative = path.relative(entity.path, from: bundled.path);
+        final target = File(path.join(writable.path, relative));
+        // responses/ is static data: refresh it when the bundle changes (keep the user's config)
+        final refresh = path.split(relative).first == "responses" && target.existsSync() && target.lengthSync() != entity.lengthSync();
+        if(!target.existsSync() || refresh) {
           target.parent.createSync(recursive: true);
           entity.copySync(target.path);
         }
