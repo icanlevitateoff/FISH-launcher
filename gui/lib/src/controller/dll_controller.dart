@@ -11,6 +11,7 @@ import 'package:reboot_launcher/src/messenger/info_bar.dart';
 import 'package:reboot_launcher/src/page/settings_page.dart';
 import 'package:reboot_launcher/src/util/translations.dart';
 import 'package:version/version.dart';
+import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as path;
 import 'package:reboot_launcher/src/controller/game_controller.dart';
 import 'package:reboot_launcher/src/controller/hosting_controller.dart';
@@ -226,6 +227,19 @@ class DllController extends GetxController {
         log("[DLL] $dll differs from the bundled one, replacing it");
         force = true;
         silent = true;
+      }
+
+      if(dll == GameDll.console && !force && File(filePath).existsSync() && File(filePath).lengthSync() == kUpstreamConsoleDllSize) {
+        try {
+          final head = await http.head(Uri.parse(kFishConsoleDllUrl));
+          if(head.statusCode == 200) {
+            log("[DLL] Replacing upstream's console.dll with FishMP's");
+            force = true;
+            silent = true;
+          }
+        }catch(_) {
+          // Keep upstream's
+        }
       }
 
       if(!force && File(filePath).existsSync()) {

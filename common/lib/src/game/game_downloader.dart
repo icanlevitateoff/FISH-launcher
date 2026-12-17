@@ -494,6 +494,12 @@ Future<bool> hasRebootDllUpdate(int? lastUpdateMs, {int hours = 24, bool force =
     return force || !exists || (hours > 0 && lastUpdate != null && now.difference(lastUpdate).inHours > hours);
 }
 
+/// FishMP's console build (Project Reboot with CLIENT_ONLY), which works on 26.x
+const String kFishConsoleDllUrl = "https://github.com/icanlevitateoff/Project-FISH-mp/releases/latest/download/console.dll";
+
+/// Upstream's prebuilt console.dll, which crashes 26.x clients
+const int kUpstreamConsoleDllSize = 327168;
+
 /// FISH's fork of Sinum (auth/ in the repository), built into the launcher's assets
 File get bundledAuthDllFile => File(path.join(assetsDirectory.path, "build", "sinum.dll"));
 
@@ -545,7 +551,10 @@ Future<bool> downloadDependency(GameDll dll, String outputPath) async {
         return false;
     }
 
-    final response = await http.get(Uri.parse("https://github.com/Auties00/reboot_launcher/raw/master/gui/dependencies/dlls/$name"));
+    var response = dll == GameDll.console ? await http.get(Uri.parse(kFishConsoleDllUrl)) : null;
+    if(response == null || response.statusCode != 200) {
+        response = await http.get(Uri.parse("https://github.com/Auties00/reboot_launcher/raw/master/gui/dependencies/dlls/$name"));
+    }
     if(response.statusCode != 200) {
         throw Exception("Cannot download $name: status code ${response.statusCode}");
     }

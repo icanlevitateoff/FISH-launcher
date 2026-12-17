@@ -461,8 +461,18 @@ class _LaunchButtonState extends State<LaunchButton> {
     }
   }
 
-  // Upstream's prebuilt console.dll reads a null string and crashes the client on 26.30
+  // Upstream's prebuilt console.dll reads a null string and crashes the client on 26.30;
+  // FishMP's console build works there
   bool _supportsConsoleDll(String version) {
+    try {
+      final file = File(_dllController.unrealEngineConsoleDll.text);
+      if(file.existsSync() && file.lengthSync() != kUpstreamConsoleDllSize) {
+        return true;
+      }
+    }catch(_) {
+      // Fall through to the version check
+    }
+
     try {
       return Version.parse(version).major < 26;
     } on FormatException catch(_) {
