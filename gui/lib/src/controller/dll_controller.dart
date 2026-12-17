@@ -222,6 +222,12 @@ class DllController extends GetxController {
         return await updateGameServerDll(silent: silent);
       }
 
+      if(dll == GameDll.auth && !force && isAuthDllOutdated(File(filePath))) {
+        log("[DLL] $dll differs from the bundled one, replacing it");
+        force = true;
+        silent = true;
+      }
+
       if(!force && File(filePath).existsSync()) {
         log("[DLL] $dll already exists");
         _listenToFileEvents(dll);

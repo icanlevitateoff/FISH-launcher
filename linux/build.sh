@@ -13,6 +13,9 @@ version="$(grep '^version:' "$root/gui/pubspec.yaml" | sed -E 's/version: *"?([^
 echo "==> Building the Proton broker"
 make -C "$root/linux/broker"
 
+echo "==> Building the auth redirect DLL"
+make -C "$root/auth"
+
 echo "==> Building the Flutter app"
 cd "$root/gui"
 flutter config --enable-linux-desktop >/dev/null

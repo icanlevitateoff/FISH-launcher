@@ -494,12 +494,47 @@ Future<bool> hasRebootDllUpdate(int? lastUpdateMs, {int hours = 24, bool force =
     return force || !exists || (hours > 0 && lastUpdate != null && now.difference(lastUpdate).inHours > hours);
 }
 
+/// FISH's fork of Sinum (auth/ in the repository), built into the launcher's assets
+File get bundledAuthDllFile => File(path.join(assetsDirectory.path, "build", "sinum.dll"));
+
+/// Whether [file] should be replaced by the bundled auth redirect DLL
+bool isAuthDllOutdated(File file) {
+    try {
+        final bundled = bundledAuthDllFile;
+        if(!bundled.existsSync() || !file.existsSync()) {
+            return false;
+        }
+
+        if(bundled.lengthSync() != file.lengthSync()) {
+            return true;
+        }
+
+        final a = bundled.readAsBytesSync();
+        final b = file.readAsBytesSync();
+        for(var i = 0; i < a.length; i++) {
+            if(a[i] != b[i]) {
+                return true;
+            }
+        }
+        return false;
+    }catch(_) {
+        return false;
+    }
+}
+
 Future<bool> downloadDependency(GameDll dll, String outputPath) async {
     String? name;
     switch(dll) {
       case GameDll.console:
         name = "console.dll";
       case GameDll.auth:
+          if(await bundledAuthDllFile.exists()) {
+            final output = File(outputPath);
+            await output.parent.create(recursive: true);
+            await bundledAuthDllFile.copy(output.path);
+            log("[DLL] Copied the bundled auth redirect DLL to $outputPath");
+            return true;
+          }
           name = "sinum.dll";
       case GameDll.memoryLeak:
         name = "memory.dll";

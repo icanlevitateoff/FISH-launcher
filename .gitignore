@@ -3,6 +3,7 @@ dist/
 
 # Built by linux/build.sh (make -C linux/broker)
 gui/assets/build/reboot-broker.exe
+gui/assets/build/sinum.dll
 
 # Local build and tool outputs
 .dart_tool/
