@@ -22,4 +22,5 @@ export 'package:reboot_common/src/util/os.dart';
 
 
 export 'package:reboot_common/src/linux/linux_os.dart';
+export 'package:reboot_common/src/linux/matchmaker_port.dart';
 export 'package:reboot_common/src/linux/proton.dart';

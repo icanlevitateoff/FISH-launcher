@@ -101,6 +101,12 @@ class _SettingsPageState extends AbstractPageState<SettingsPage> {
           controller: _linuxController.extraEnvironment,
           placeholder: "DXVK_HUD=1"
       ),
+      _linuxText(
+          icon: FluentIcons.plug_connected_24_regular,
+          title: translations.settingsLinuxXmppPortName,
+          description: translations.settingsLinuxXmppPortDescription,
+          controller: _linuxController.xmppPort
+      ),
       SettingTile(
         icon: Icon(
             FluentIcons.bug_24_regular

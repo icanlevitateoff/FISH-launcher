@@ -9,6 +9,7 @@ import 'package:reboot_common/common.dart';
 import 'package:reboot_launcher/main.dart';
 import 'package:reboot_launcher/src/util/keyboard.dart';
 import 'package:reboot_launcher/src/messenger/info_bar.dart';
+import 'package:reboot_launcher/src/message/xmpp_port.dart';
 import 'package:path/path.dart' as path;
 
 typedef BackendInteractiveEventHandler = InfoBarEntry? Function(AuthBackendType, AuthBackendResult);
@@ -153,6 +154,10 @@ class BackendController extends GetxController {
     }
 
     _cancel();
+    if(Platform.isLinux && type.value == AuthBackendType.embedded) {
+      await prepareLinuxXmppPort();
+    }
+
     final stream = startAuthBackend(
         type: type.value,
         host: host.text,

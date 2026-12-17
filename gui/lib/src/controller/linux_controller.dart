@@ -17,6 +17,7 @@ class LinuxController extends GetxController {
   late final TextEditingController prefixPath;
   late final TextEditingController gameId;
   late final TextEditingController extraEnvironment;
+  late final TextEditingController xmppPort;
   late final RxBool developerMode;
   late final RxBool preparing;
 
@@ -27,6 +28,7 @@ class LinuxController extends GetxController {
     prefixPath = _createText("prefix_path", "", (value) => ProtonSettings.prefixPath = value);
     gameId = _createText("game_id", kDefaultUmuGameId, (value) => ProtonSettings.gameId = value);
     extraEnvironment = _createText("extra_environment", "", (value) => ProtonSettings.extraEnvironment = ProtonSettings.parseEnvironment(value));
+    xmppPort = _createText("xmpp_port", kDefaultXmppPort.toString(), (_) {});
     developerMode = RxBool(_storage?.read("developer_mode") ?? false);
     ProtonSettings.developerMode = developerMode.value;
     developerMode.listen((value) {
@@ -53,7 +55,13 @@ class LinuxController extends GetxController {
     prefixPath.text = "";
     gameId.text = kDefaultUmuGameId;
     extraEnvironment.text = "";
+    xmppPort.text = kDefaultXmppPort.toString();
     developerMode.value = false;
+  }
+
+  int get xmppPortNumber {
+    final port = int.tryParse(xmppPort.text.trim());
+    return port == null || port < 1 || port > 65535 ? kDefaultXmppPort : port;
   }
 
   /// Starts the broker now, so the runtime/GE-Proton downloads and prefix creation

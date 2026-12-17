@@ -45,6 +45,8 @@ creates the prefix.
 - **Wine prefix**: leave empty for the default.
 - **umu GAMEID**: game id passed to umu for protonfixes (`umu-default`).
 - **Extra environment**: extra variables for Proton, such as `DXVK_HUD=1 PROTON_USE_WINED3D=1`.
+- **XMPP and matchmaker port**: the port the embedded backend uses for XMPP and the
+  matchmaker (80 by default). See below.
 - **Developer mode**: intentionally verbose logging while we debug the game on Linux.
   It sets `UMU_LOG=debug`, `PROTON_LOG=1` (logs in the folder above),
   `WINEDEBUG=+loaddll,+seh,+process,err+all`, `DXVK_LOG_LEVEL=info`,
@@ -53,6 +55,25 @@ creates the prefix.
 
 Proton settings apply the next time Proton starts. The launcher restarts it on its own
 when nothing is running.
+
+## Port 80
+
+Linux keeps ports below `net.ipv4.ip_unprivileged_port_start` (1024 by default) for
+root, so the embedded backend can't open its XMPP and matchmaker port 80. When that
+happens the launcher asks you to either:
+
+- **Create sysctl service** (systemd) or **Create OpenRC service**: writes
+  `/etc/sysctl.d/60-fish-launcher.conf` with `net.ipv4.ip_unprivileged_port_start=80`
+  through `pkexec` and applies it right away. systemd-sysctl, or OpenRC's `sysctl`
+  boot service, applies it on every boot.
+- **Change port**: uses another port (8080 by default) instead.
+
+To do it by hand:
+
+```bash
+echo 'net.ipv4.ip_unprivileged_port_start=80' | sudo tee /etc/sysctl.d/60-fish-launcher.conf
+sudo sysctl -w net.ipv4.ip_unprivileged_port_start=80
+```
 
 ## How it works
 

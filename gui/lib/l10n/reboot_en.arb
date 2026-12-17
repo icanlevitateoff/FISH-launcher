@@ -415,5 +415,45 @@
   "settingsDeveloperModeDescription": "Verbose logs for the launcher, the game (-log), umu, Proton, Wine, DXVK and the Proton broker",
   "settingsLinuxLogsName": "Logs",
   "settingsLinuxLogsDescription": "Opens the folder with the launcher and Proton logs",
-  "settingsLinuxLogsContent": "Show logs"
+  "settingsLinuxLogsContent": "Show logs",
+  "settingsLinuxXmppPortName": "XMPP and matchmaker port",
+  "settingsLinuxXmppPortDescription": "The port the embedded backend uses for XMPP and the matchmaker. Ports below 1024 need the sysctl service",
+  "xmppPortReserved": "The embedded backend needs port {port} for XMPP and the matchmaker, but Linux only lets root use ports below net.ipv4.ip_unprivileged_port_start. Create a service that allows it on every boot (asks for your password), or use another port.",
+  "@xmppPortReserved": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "xmppPortNewPort": "Other port",
+  "xmppPortInvalid": "Enter a port between 1024 and 65535",
+  "xmppPortSkip": "Skip",
+  "xmppPortSysctlService": "Create sysctl service",
+  "xmppPortOpenrcService": "Create OpenRC service",
+  "xmppPortChange": "Change port",
+  "xmppPortServiceCreated": "Port {port} and above can now be used without root",
+  "@xmppPortServiceCreated": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "xmppPortServiceError": "Cannot create the service: {error}",
+  "@xmppPortServiceError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "xmppPortChanged": "The backend now uses port {port} for XMPP and the matchmaker",
+  "@xmppPortChanged": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  }
 }

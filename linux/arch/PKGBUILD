@@ -21,6 +21,9 @@ depends=(
   'xz'
   'zenity'         # file and folder pickers (kdialog also works)
 )
+optdepends=(
+  'polkit: creating the sysctl service that lets the backend use port 80'
+)
 options=('!strip' '!debug')
 source=("fish-launcher-linux-x64.tar.gz")
 sha256sums=('SKIP')
