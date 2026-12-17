@@ -21,7 +21,8 @@ depends=(
   'xz'
 )
 optdepends=(
-  'zenity: progress dialogs from umu while it downloads the runtime on first start'
+  'zenity: file and folder pickers, and umu progress dialogs on first start'
+  'kdialog: file and folder pickers on KDE (instead of zenity)'
 )
 options=('!strip' '!debug')
 source=("fish-launcher-linux-x64.tar.gz")

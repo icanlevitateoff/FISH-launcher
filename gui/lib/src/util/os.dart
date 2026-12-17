@@ -24,17 +24,22 @@ bool get isWin11 {
   return intBuild != null && intBuild > 22000;
 }
 
-Future<String?> openFolderPicker(String title) async {
+// Runs inside compute(), where plugins registered on the main isolate don't exist.
+void _ensurePickerPlatform() {
   if(Platform.isWindows) {
     FilePicker.platform = FilePickerWindows();
+  } else if(Platform.isLinux) {
+    FilePicker.platform = FilePickerLinux();
   }
+}
+
+Future<String?> openFolderPicker(String title) async {
+  _ensurePickerPlatform();
   return await FilePicker.platform.getDirectoryPath(dialogTitle: title);
 }
 
 Future<String?> openFilePicker(String extension) async {
-  if(Platform.isWindows) {
-    FilePicker.platform = FilePickerWindows();
-  }
+  _ensurePickerPlatform();
   var result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowMultiple: false,
