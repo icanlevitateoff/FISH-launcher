@@ -68,6 +68,21 @@ Future<void> setEmbeddedXmppPort(File executable, int port) async {
   }
 }
 
+/// The cloudstorage DefaultEngine.ini tells the game which port XMPP is on:
+/// keep it in sync with the port the backend listens on.
+Future<void> setCloudStorageXmppPort(File engineIni, int port) async {
+  if(!await engineIni.exists()) {
+    return;
+  }
+
+  final content = await engineIni.readAsString();
+  final updated = content.replaceAllMapped(RegExp(r'^(\s*ServerPort\s*=\s*)\d+', multiLine: true), (match) => "${match[1]}$port");
+  if(updated != content) {
+    await engineIni.writeAsString(updated, flush: true);
+    log("[BACKEND] Set the XMPP port in ${engineIni.path} to $port");
+  }
+}
+
 bool _patchXmppPort(String path, int port) {
   final file = File(path);
   final bytes = file.readAsBytesSync();

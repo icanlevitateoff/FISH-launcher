@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:path/path.dart' as path;
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:get/get.dart';
 import 'package:reboot_common/common.dart';
@@ -18,6 +21,7 @@ Future<void> prepareLinuxXmppPort() async {
 
   try {
     await setEmbeddedXmppPort(backendStartExecutable, linux.xmppPortNumber);
+    await setCloudStorageXmppPort(File(path.join(backendDirectory.path, "CloudStorage", "DefaultEngine.ini")), linux.xmppPortNumber);
   }catch(error) {
     log("[BACKEND] Cannot set the XMPP port: $error");
   }
