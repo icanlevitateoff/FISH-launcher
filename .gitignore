@@ -3,3 +3,8 @@ dist/
 
 # Built by linux/build.sh (make -C linux/broker)
 gui/assets/build/reboot-broker.exe
+
+# Local build and tool outputs
+.dart_tool/
+pubspec.lock
+gui/lib/l10n/reboot_localizations*.dart
