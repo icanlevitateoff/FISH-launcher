@@ -21,6 +21,7 @@ Future<void> prepareLinuxXmppPort() async {
 
   try {
     await setEmbeddedXmppPort(backendStartExecutable, linux.xmppPortNumber);
+    await fixEmbeddedSessionBuildId(backendStartExecutable);
     await setCloudStorageXmppPort(File(path.join(backendDirectory.path, "CloudStorage", "DefaultEngine.ini")), linux.xmppPortNumber);
   }catch(error) {
     log("[BACKEND] Cannot set the XMPP port: $error");

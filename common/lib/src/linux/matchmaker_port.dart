@@ -68,6 +68,42 @@ Future<void> setEmbeddedXmppPort(File executable, int port) async {
   }
 }
 
+/// lawinserver's session response takes buildUniqueId from a cookie set by the
+/// ticket request, but newer clients (26.30) don't send cookies, so it answers
+/// "0" and the client rejects the session (FindSessionFailure). Rewrites the
+/// embedded sources (same lengths) to remember the bucket's net CL instead.
+/// Fixed in auth_backend/structure/matchmaking.js too, for rebuilt executables.
+Future<void> fixEmbeddedSessionBuildId(File executable) async {
+  final path = executable.path;
+  final changed = await Isolate.run(() => _patchSessionBuildId(path));
+  if(changed) {
+    log("[BACKEND] Patched the session buildUniqueId in ${executable.path}");
+  }
+}
+
+bool _patchSessionBuildId(String path) {
+  final file = File(path);
+  final bytes = file.readAsBytesSync();
+  const patches = {
+    'res.cookie("currentbuildUniqueId", req.query.bucketId.split(":")[0]);': 'res.cookie("c",global.B=req.query.bucketId.split(":")[0]);',
+    'req.cookies.currentbuildUniqueId || "0"': 'global.B||"0"'
+  };
+  var changed = false;
+  for(final entry in patches.entries) {
+    final source = ascii.encode(entry.key);
+    final index = _indexOf(bytes, source, 0);
+    if(index == -1) {
+      continue; // Already patched, or a backend that doesn't need it
+    }
+
+    changed |= _write(bytes, index, entry.value.padRight(source.length));
+  }
+  if(changed) {
+    file.writeAsBytesSync(bytes, flush: true);
+  }
+  return changed;
+}
+
 /// The cloudstorage DefaultEngine.ini tells the game which port XMPP is on:
 /// keep it in sync with the port the backend listens on.
 Future<void> setCloudStorageXmppPort(File engineIni, int port) async {
