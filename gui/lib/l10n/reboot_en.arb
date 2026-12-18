@@ -428,6 +428,7 @@
   },
   "xmppPortNewPort": "Other port",
   "xmppPortInvalid": "Enter a port between 1024 and 65535",
+  "linuxGameStartCrashHint": "On Linux this also happens when the system (graphics drivers, Vulkan) was upgraded while games were running: restart the launcher, or your PC if it keeps happening",
   "xmppPortSkip": "Skip",
   "xmppPortSysctlService": "Create sysctl service",
   "xmppPortOpenrcService": "Create OpenRC service",

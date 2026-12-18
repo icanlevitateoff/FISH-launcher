@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:path/path.dart' as path;
+import 'package:reboot_common/src/linux/linux_os.dart';
 import 'package:reboot_common/src/util/logger.dart';
 import 'package:reboot_common/src/util/os.dart';
 import 'package:synchronized/synchronized.dart';
@@ -235,6 +236,13 @@ class ProtonBroker {
 
     final prefix = ProtonSettings.prefixDirectory;
     await prefix.parent.create(recursive: true);
+    // Nothing of ours runs in the prefix while the broker is down: anything
+    // there is left over and would make umu reuse its stale container
+    final stale = killStaleProtonPrefixProcesses(path.normalize(path.absolute(prefix.path)));
+    if (stale > 0) {
+      log("[PROTON] Killed $stale leftover process(es) so the broker gets a fresh container");
+      await Future.delayed(const Duration(seconds: 1));
+    }
     final logs = ProtonSettings.logsDirectory;
     await logs.create(recursive: true);
 

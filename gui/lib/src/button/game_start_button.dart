@@ -707,7 +707,7 @@ class _LaunchButtonState extends State<LaunchButton> {
           if(instance != null && !instance.launched) {
             final injectedDlls = instance.injectedDlls;
             showRebootInfoBar(
-              translations.corruptedVersionError(injectedDlls.isEmpty ? translations.none : injectedDlls.map((element) => element.name).join(", ")),
+              _corruptedVersionMessage(injectedDlls),
               severity: InfoBarSeverity.error,
               duration: infoBarLongDuration,
             );
@@ -716,7 +716,7 @@ class _LaunchButtonState extends State<LaunchButton> {
         case _StopReason.corruptedVersionError:
           final injectedDlls = instance?.injectedDlls ?? [];
           showRebootInfoBar(
-              translations.corruptedVersionError(injectedDlls.isEmpty ? translations.none : injectedDlls.map((element) => element.name).join(", ")),
+              _corruptedVersionMessage(injectedDlls),
               severity: InfoBarSeverity.error,
               duration: infoBarLongDuration,
               action: Button(
@@ -899,4 +899,10 @@ enum _StopReason {
   crash;
 
   bool get isError => name.contains("Error");
+}
+
+String _corruptedVersionMessage(Iterable<GameDll> injectedDlls) {
+  final message = translations.corruptedVersionError(injectedDlls.isEmpty ? translations.none : injectedDlls.map((element) => element.name).join(", "));
+  // The Linux cause seen so far: a stale Proton container after a system upgrade
+  return Platform.isLinux ? "$message. ${translations.linuxGameStartCrashHint}" : message;
 }
