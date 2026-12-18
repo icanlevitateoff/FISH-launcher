@@ -105,6 +105,58 @@ bool _patchSessionBuildId(String path) {
   return changed;
 }
 
+/// lawinserver's session response sends BEACONPORT 15009, where nothing
+/// listens: 26.30 clients connect their content and party beacons there before
+/// traveling and fail with FailedToConnectToContentBeacon. The game server's
+/// beacons share its game port, so point it there (same length, space padded).
+/// Fixed in auth_backend and FishMP's LawinServer too, for rebuilt executables.
+Future<void> fixEmbeddedBeaconPort(File executable, int gamePort) async {
+  final path = executable.path;
+  final changed = await Isolate.run(() => _patchBeaconPort(path, gamePort));
+  if(changed) {
+    log("[BACKEND] Set the session beacon port to $gamePort");
+  }
+}
+
+bool _patchBeaconPort(String path, int gamePort) {
+  if(gamePort < 1 || gamePort > 65535) {
+    return false;
+  }
+
+  final file = File(path);
+  final bytes = file.readAsBytesSync();
+  final source = ascii.encode('"BEACONPORT_i": 15009');
+  final index = _indexOf(bytes, source, 0);
+  if(index == -1) {
+    return false; // Already patched, or a backend that doesn't need it
+  }
+
+  final changed = _write(bytes, index, '"BEACONPORT_i": $gamePort'.padRight(source.length));
+  if(changed) {
+    file.writeAsBytesSync(bytes, flush: true);
+  }
+  return changed;
+}
+
+/// The game server port from the backend's Config/config.ini [GameServer] port
+Future<int> readConfigGameServerPort(File configFile) async {
+  const fallback = 7777;
+  if(!await configFile.exists()) {
+    return fallback;
+  }
+
+  var inSection = false;
+  for(final line in await configFile.readAsLines()) {
+    final trimmed = line.trim();
+    if(trimmed.startsWith("[")) {
+      inSection = trimmed == "[GameServer]";
+    }else if(inSection && trimmed.startsWith("port=")) {
+      return int.tryParse(trimmed.substring(5).trim()) ?? fallback;
+    }
+  }
+  return fallback;
+}
+
 /// Whether [executable] is the old nexe-built LawinServer (sources embedded,
 /// port hardcoded) rather than FishMP's LawinServer (sources next to it)
 Future<bool> isLegacyLawinserver(File executable) async =>

@@ -26,6 +26,7 @@ Future<void> prepareLinuxXmppPort() async {
   if(await isLegacyLawinserver(backendStartExecutable)) {
     await _step("set the XMPP port", () => setEmbeddedXmppPort(backendStartExecutable, port));
     await _step("fix the session buildUniqueId", () => fixEmbeddedSessionBuildId(backendStartExecutable));
+    await _step("fix the session beacon port", () async => fixEmbeddedBeaconPort(backendStartExecutable, await readConfigGameServerPort(matchmakerConfigFile)));
     await _step("set the XMPP port in DefaultEngine.ini", () => setCloudStorageXmppPort(File(path.join(backendDirectory.path, "CloudStorage", "DefaultEngine.ini")), port));
   }
 }

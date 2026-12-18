@@ -58,7 +58,7 @@ express.get("/fortnite/api/matchmaking/session/:session_id", async (req, res) =>
           "PLAYLISTNAME_s": "Playlist_DefaultSolo",
           "SESSIONKEY_s": functions.MakeID().replace(/-/ig, "").toUpperCase(),
           "TENANT_s": "Fortnite",
-          "BEACONPORT_i": 15009
+          "BEACONPORT_i": Number(config.GameServer.port)
         },
         "publicPlayers": [],
         "privatePlayers": [],
