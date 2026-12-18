@@ -111,7 +111,13 @@ Future<void> setCloudStorageXmppPort(File engineIni, int port) async {
     return;
   }
 
-  final content = await engineIni.readAsString();
+  var content = await engineIni.readAsString();
+  if(!content.contains("net.AllowEncryption")) {
+    // Older copies of the backend miss this: without it, newer clients get kicked in-game
+    content += "\n\n[ConsoleVariables]\nnet.AllowEncryption=0\n";
+    await engineIni.writeAsString(content, flush: true);
+    log("[BACKEND] Added net.AllowEncryption=0 to ${engineIni.path}");
+  }
   final updated = content.replaceAllMapped(RegExp(r'^(\s*ServerPort\s*=\s*)\d+', multiLine: true), (match) => "${match[1]}$port");
   if(updated != content) {
     await engineIni.writeAsString(updated, flush: true);
