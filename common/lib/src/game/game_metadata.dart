@@ -200,7 +200,8 @@ Future<bool> _patch(File file, Uint8List original, Uint8List patched) async => I
 });
 
 /// Log categories a client gets in Developer mode (Linux)
-const String kDeveloperClientLogCmds = "LogFort Verbose, LogFortPlayerRegistration VeryVerbose, LogProfileSys Verbose";
+/// (an -ini override: it has no spaces, which Unreal and Wine both pass through)
+const String kDeveloperClientLogIni = "Engine:[Core.Log]:LogFort=Verbose,[Core.Log]:LogFortPlayerRegistration=VeryVerbose,[Core.Log]:LogProfileSys=Verbose";
 
 List<String> createRebootArgs(String username, String password, bool host, bool headless, bool logging, String additionalArgs) {
   log("[PROCESS] Generating reboot args");
@@ -232,7 +233,7 @@ List<String> createRebootArgs(String username, String password, bool host, bool 
     args["-log"] = "";
     if(!host) {
       // Developer mode: why a client that joined never marks itself loaded
-      args["-LogCmds"] = '"$kDeveloperClientLogCmds"';
+      args["-ini:$kDeveloperClientLogIni"] = "";
     }
   }
 
