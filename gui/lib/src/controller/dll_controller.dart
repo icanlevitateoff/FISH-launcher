@@ -173,7 +173,7 @@ class DllController extends GetxController {
     switch(dll){
       case GameDll.gameServer:
         if(customGameServer.value) {
-          return (File(customGameServerDll.text), true);
+          return (File(expandHomeDirectory(customGameServerDll.text)), true);
         }
 
         if(fishServerDllFile.existsSync()) {
@@ -182,13 +182,13 @@ class DllController extends GetxController {
 
         return (_isS20(version) ? rebootAboveS20DllFile : rebootBeforeS20DllFile, false);
       case GameDll.console:
-        final ue4ConsoleFile = File(unrealEngineConsoleDll.text);
+        final ue4ConsoleFile = File(expandHomeDirectory(unrealEngineConsoleDll.text));
         return (ue4ConsoleFile, canonicalize(ue4ConsoleFile.path) != defaultPath);
       case GameDll.auth:
-        final backendFile = File(backendDll.text);
+        final backendFile = File(expandHomeDirectory(backendDll.text));
         return (backendFile, canonicalize(backendFile.path) != defaultPath);
       case GameDll.memoryLeak:
-        final memoryFile = File(memoryLeakDll.text);
+        final memoryFile = File(expandHomeDirectory(memoryLeakDll.text));
         return (memoryFile, canonicalize(memoryFile.path) != defaultPath);
     }
   }

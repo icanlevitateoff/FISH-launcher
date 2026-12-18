@@ -520,6 +520,16 @@ Future<bool> hasRebootDllUpdate(int? lastUpdateMs, {int hours = 24, bool force =
     return force || !exists || (hours > 0 && lastUpdate != null && now.difference(lastUpdate).inHours > hours);
 }
 
+/// Expands a leading ~ (paths typed in the settings), which File doesn't do
+String expandHomeDirectory(String filePath) {
+    final home = Platform.environment["HOME"] ?? Platform.environment["USERPROFILE"];
+    if(home == null || !(filePath == "~" || filePath.startsWith("~/") || filePath.startsWith("~\\"))) {
+        return filePath;
+    }
+
+    return home + filePath.substring(1);
+}
+
 /// FishMP's console build (Project Reboot with CLIENT_ONLY), which works on 26.x
 const String kFishConsoleDllUrl = "https://github.com/icanlevitateoff/Project-FISH-mp/releases/latest/download/console.dll";
 

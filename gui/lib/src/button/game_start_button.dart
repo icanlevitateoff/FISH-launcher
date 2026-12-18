@@ -465,7 +465,7 @@ class _LaunchButtonState extends State<LaunchButton> {
   // FishMP's console build works there
   bool _supportsConsoleDll(String version) {
     try {
-      final file = File(_dllController.unrealEngineConsoleDll.text);
+      final file = File(expandHomeDirectory(_dllController.unrealEngineConsoleDll.text));
       if(file.existsSync() && file.lengthSync() != kUpstreamConsoleDllSize) {
         return true;
       }
