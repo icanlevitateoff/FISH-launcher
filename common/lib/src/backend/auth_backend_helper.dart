@@ -18,10 +18,21 @@ Directory _resolveBackendDirectory() {
   }
 
   // The bundle is read-only on Linux, but the backend writes its config:
-  // keep a copy in the data directory, adding any file that's missing
+  // keep a copy in the data directory. When the bundled backend changes
+  // (another launcher build), refresh everything but the user's data.
   final writable = Directory(path.join(installationDirectory.path, "backend"));
   try {
     if(bundled.existsSync()) {
+      final bundledExecutable = File(path.join(bundled.path, "lawinserver.exe"));
+      final stampFile = File(path.join(writable.path, ".bundle"));
+      final stamp = bundledExecutable.existsSync()
+          ? "${bundledExecutable.lengthSync()}:${bundledExecutable.lastModifiedSync().millisecondsSinceEpoch}"
+          : "";
+      final updated = !stampFile.existsSync() || stampFile.readAsStringSync() != stamp;
+      if(updated) {
+        log("[BACKEND] Refreshing ${writable.path} from the bundled backend");
+      }
+
       for(final entity in bundled.listSync(recursive: true, followLinks: true)) {
         if(entity is! File) {
           continue;
@@ -29,13 +40,14 @@ Directory _resolveBackendDirectory() {
 
         final relative = path.relative(entity.path, from: bundled.path);
         final target = File(path.join(writable.path, relative));
-        // responses/ is static data: refresh it when the bundle changes (keep the user's config)
-        final refresh = path.split(relative).first == "responses" && target.existsSync() && target.lengthSync() != entity.lengthSync();
-        if(!target.existsSync() || refresh) {
+        final userData = const ["Config", "profiles", "ClientSettings"].contains(path.split(relative).first);
+        if(!target.existsSync() || (updated && !userData)) {
           target.parent.createSync(recursive: true);
           entity.copySync(target.path);
         }
       }
+      writable.createSync(recursive: true);
+      stampFile.writeAsStringSync(stamp);
     }
   }catch(error) {
     log("[BACKEND] Cannot copy the backend to ${writable.path}: $error");

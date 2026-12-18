@@ -19,12 +19,22 @@ Future<void> prepareLinuxXmppPort() async {
     await _askXmppPort(linux);
   }
 
+  final port = linux.xmppPortNumber;
+  // FishMP's LawinServer reads the port from its config and serves it to the game itself
+  await _step("write the XMPP port to the backend config", () => setConfigXmppPort(matchmakerConfigFile, port));
+  // Older LawinServer builds (nexe) hardcode it: patch their embedded sources
+  if(await isLegacyLawinserver(backendStartExecutable)) {
+    await _step("set the XMPP port", () => setEmbeddedXmppPort(backendStartExecutable, port));
+    await _step("fix the session buildUniqueId", () => fixEmbeddedSessionBuildId(backendStartExecutable));
+    await _step("set the XMPP port in DefaultEngine.ini", () => setCloudStorageXmppPort(File(path.join(backendDirectory.path, "CloudStorage", "DefaultEngine.ini")), port));
+  }
+}
+
+Future<void> _step(String name, Future<void> Function() action) async {
   try {
-    await setEmbeddedXmppPort(backendStartExecutable, linux.xmppPortNumber);
-    await fixEmbeddedSessionBuildId(backendStartExecutable);
-    await setCloudStorageXmppPort(File(path.join(backendDirectory.path, "CloudStorage", "DefaultEngine.ini")), linux.xmppPortNumber);
+    await action();
   }catch(error) {
-    log("[BACKEND] Cannot set the XMPP port: $error");
+    log("[BACKEND] Cannot $name: $error");
   }
 }
 

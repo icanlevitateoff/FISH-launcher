@@ -29,5 +29,24 @@ rm -rf "$stage"
 mkdir -p "$stage"
 cp -r build/linux/x64/release/bundle/. "$stage/"
 cp "$root/linux/packaging/fish-launcher.desktop" "$root/linux/packaging/fish-launcher.png" "$stage/"
+
+# The embedded backend: FishMP's LawinServer (icanlevitateoff/LawinServer) replaces the old
+# nexe build in gui/assets/backend when its release is available.
+# LAWINSERVER_ZIP can be a local zip or another URL; LAWINSERVER_ZIP=none keeps the old one.
+lawin="${LAWINSERVER_ZIP:-https://github.com/icanlevitateoff/LawinServer/releases/latest/download/lawinserver-windows-x64.zip}"
+if [ "$lawin" != "none" ]; then
+  echo "==> Embedding LawinServer from $lawin"
+  backend="$stage/data/flutter_assets/assets/backend"
+  zip="$dist/lawinserver.zip"
+  if [ -f "$lawin" ]; then cp "$lawin" "$zip"; elif ! curl -fsSL -o "$zip" "$lawin"; then rm -f "$zip"; fi
+  if [ -f "$zip" ] && unzip -tq "$zip" >/dev/null; then
+    rm -rf "$backend"
+    mkdir -p "$backend"
+    unzip -q "$zip" -d "$backend"
+    rm -f "$zip"
+  else
+    echo "warning: cannot get LawinServer, keeping the bundled backend" >&2
+  fi
+fi
 tar -C "$dist" -czf "$dist/fish-launcher-linux-x64.tar.gz" fish-launcher
 echo "Built $dist/fish-launcher-linux-x64.tar.gz (version $version)"

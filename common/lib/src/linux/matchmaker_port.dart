@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:path/path.dart' as path;
 import 'package:reboot_common/common.dart';
 
 const String _kSysctlKey = "net.ipv4.ip_unprivileged_port_start";
@@ -102,6 +103,42 @@ bool _patchSessionBuildId(String path) {
     file.writeAsBytesSync(bytes, flush: true);
   }
   return changed;
+}
+
+/// Whether [executable] is the old nexe-built LawinServer (sources embedded,
+/// port hardcoded) rather than FishMP's LawinServer (sources next to it)
+Future<bool> isLegacyLawinserver(File executable) async =>
+    !await File(path.join(executable.parent.path, "src", "xmpp", "xmpp.js")).exists();
+
+/// FishMP's LawinServer reads the XMPP/matchmaker port from Config/config.ini [XMPP] port
+Future<void> setConfigXmppPort(File configFile, int port) async {
+  if(!await configFile.exists()) {
+    return;
+  }
+
+  final lines = (await configFile.readAsString()).split(RegExp(r'\r?\n'));
+  final section = lines.indexWhere((line) => line.trim() == "[XMPP]");
+  if(section == -1) {
+    lines.addAll(["", "[XMPP]", "port=$port"]);
+  }else {
+    var end = lines.indexWhere((line) => line.trim().startsWith("["), section + 1);
+    if(end == -1) {
+      end = lines.length;
+    }
+
+    final existing = lines.indexWhere((line) => line.trim().startsWith("port="), section + 1);
+    if(existing != -1 && existing < end) {
+      if(lines[existing].trim() == "port=$port") {
+        return;
+      }
+      lines[existing] = "port=$port";
+    }else {
+      lines.insert(section + 1, "port=$port");
+    }
+  }
+
+  await configFile.writeAsString(lines.join("\n"), flush: true);
+  log("[BACKEND] Set the XMPP port in ${configFile.path} to $port");
 }
 
 /// The cloudstorage DefaultEngine.ini tells the game which port XMPP is on:
