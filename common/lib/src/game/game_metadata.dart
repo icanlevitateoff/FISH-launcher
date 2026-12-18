@@ -199,6 +199,9 @@ Future<bool> _patch(File file, Uint8List original, Uint8List patched) async => I
   }
 });
 
+/// Log categories a client gets in Developer mode (Linux)
+const String kDeveloperClientLogCmds = "LogFort Verbose, LogFortPlayerRegistration VeryVerbose, LogProfileSys Verbose";
+
 List<String> createRebootArgs(String username, String password, bool host, bool headless, bool logging, String additionalArgs) {
   log("[PROCESS] Generating reboot args");
   if(password.isEmpty) {
@@ -227,6 +230,10 @@ List<String> createRebootArgs(String username, String password, bool host, bool 
 
   if(logging) {
     args["-log"] = "";
+    if(!host) {
+      // Developer mode: why a client that joined never marks itself loaded
+      args["-LogCmds"] = '"$kDeveloperClientLogCmds"';
+    }
   }
 
   if(host) {
@@ -239,7 +246,7 @@ List<String> createRebootArgs(String username, String password, bool host, bool 
 
   log("[PROCESS] Default args: $args");
   log("[PROCESS] Adding custom args: $additionalArgs");
-  for(final additionalArg in additionalArgs.split(" ")) {
+  for(final additionalArg in additionalArgs.split(" ").where((arg) => arg.isNotEmpty)) {
     log("[PROCESS] Processing custom arg: $additionalArg");
     final separatorIndex = additionalArg.indexOf("=");
     final argName = separatorIndex == -1 ? additionalArg : additionalArg.substring(0, separatorIndex);

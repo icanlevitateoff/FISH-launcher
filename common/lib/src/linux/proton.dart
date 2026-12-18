@@ -81,8 +81,17 @@ String toWindowsPath(String linuxPath) => "Z:${path.absolute(linuxPath).replaceA
 String buildWindowsCommandLine(String executable, List<String> args) =>
     [executable, ...args].map(_quoteWindowsArgument).join(" ");
 
+final RegExp _unrealQuotedArgument = RegExp(r'^-[^\s"=]+="[^"]*"$');
+
 String _quoteWindowsArgument(String argument) {
   if (argument.isNotEmpty && !argument.contains(RegExp(r'[\s"]'))) {
+    return argument;
+  }
+
+  // Unreal reads -Key="a b" from the raw command line and needs the quotes
+  // right after the "=", so keep an already quoted value as it is (MSVC sees
+  // the same single argument)
+  if (_unrealQuotedArgument.hasMatch(argument)) {
     return argument;
   }
 
