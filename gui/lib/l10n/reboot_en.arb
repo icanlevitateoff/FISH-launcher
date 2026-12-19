@@ -384,5 +384,77 @@
   "downloadManually": "Download manually",
   "gameServerPortEqualsBackendPort": "The game server port cannot be {backendPort} as its reserved for the backend",
   "gameServer": "game server",
-  "client": "client"
+  "client": "client",
+  "settingsLinuxName": "Linux (Proton)",
+  "settingsLinuxDescription": "How Fortnite runs on Linux: GE-Proton inside the Steam Linux Runtime, through umu-launcher",
+  "settingsLinuxUmuName": "umu-run",
+  "settingsLinuxUmuDescription": "The umu-launcher executable, on PATH or as an absolute path",
+  "settingsLinuxProtonName": "Proton",
+  "settingsLinuxProtonDescription": "GE-Proton uses the latest GE-Proton release, or enter the path of a GE-Proton build",
+  "settingsLinuxPrefixName": "Wine prefix",
+  "settingsLinuxPrefixDescription": "Where the Proton prefix lives. Leave empty for the default",
+  "settingsLinuxGameIdName": "umu GAMEID",
+  "settingsLinuxGameIdDescription": "Game id used by umu for protonfixes",
+  "settingsLinuxEnvironmentName": "Extra environment",
+  "settingsLinuxEnvironmentDescription": "Environment variables for Proton, as KEY=VALUE separated by spaces",
+  "settingsLinuxPrepareName": "Prepare Proton",
+  "settingsLinuxPrepareDescription": "Downloads the Steam Linux Runtime and GE-Proton and creates the prefix now, instead of on the first launch",
+  "settingsLinuxPrepareContent": "Prepare",
+  "settingsLinuxPrepareStarted": "Preparing Proton, this can take a few minutes the first time...",
+  "settingsLinuxPrepareSuccess": "Proton is ready",
+  "settingsLinuxPrepareError": "Cannot start Proton: {error}",
+  "@settingsLinuxPrepareError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLinuxRestartNotice": "Proton settings apply the next time Proton starts. Restart the launcher if a game is running",
+  "settingsDeveloperModeName": "Developer mode",
+  "settingsDeveloperModeDescription": "Verbose logs for the launcher, the game (-log), umu, Proton, Wine, DXVK and the Proton broker",
+  "settingsLinuxLogsName": "Logs",
+  "settingsLinuxLogsDescription": "Opens the folder with the launcher and Proton logs",
+  "settingsLinuxLogsContent": "Show logs",
+  "settingsLinuxXmppPortName": "XMPP and matchmaker port",
+  "settingsLinuxXmppPortDescription": "The port the embedded backend uses for XMPP and the matchmaker. Ports below 1024 need the sysctl service",
+  "xmppPortReserved": "The embedded backend needs port {port} for XMPP and the matchmaker, but Linux only lets root use ports below net.ipv4.ip_unprivileged_port_start. Create a service that allows it on every boot (asks for your password), or use another port.",
+  "@xmppPortReserved": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "xmppPortNewPort": "Other port",
+  "xmppPortInvalid": "Enter a port between 1024 and 65535",
+  "linuxGameStartCrashHint": "On Linux this also happens when the system (graphics drivers, Vulkan) was upgraded while games were running: restart the launcher, or your PC if it keeps happening",
+  "xmppPortSkip": "Skip",
+  "xmppPortSysctlService": "Create sysctl service",
+  "xmppPortOpenrcService": "Create OpenRC service",
+  "xmppPortChange": "Change port",
+  "xmppPortServiceCreated": "Port {port} and above can now be used without root",
+  "@xmppPortServiceCreated": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "xmppPortServiceError": "Cannot create the service: {error}",
+  "@xmppPortServiceError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "xmppPortChanged": "The backend now uses port {port} for XMPP and the matchmaker",
+  "@xmppPortChanged": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  }
 }

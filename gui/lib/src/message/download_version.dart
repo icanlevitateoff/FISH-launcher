@@ -48,7 +48,7 @@ class _DownloadVersionDialogState extends State<DownloadVersionDialog> {
 
   void _cancelDownload() {
     _downloadPort?.send(kStopBuildDownloadSignal);
-    WindowsTaskbar.setProgressMode(TaskbarProgressMode.noProgress);
+    if(Platform.isWindows) WindowsTaskbar.setProgressMode(TaskbarProgressMode.noProgress);
     stopDownloadServer();
   }
 
@@ -166,7 +166,7 @@ class _DownloadVersionDialogState extends State<DownloadVersionDialog> {
     }
 
     _status.value = _DownloadStatus.done;
-    WindowsTaskbar.setProgressMode(TaskbarProgressMode.noProgress);
+    if(Platform.isWindows) WindowsTaskbar.setProgressMode(TaskbarProgressMode.noProgress);
 
     final version = GameVersion(
         name: name,
@@ -183,7 +183,7 @@ class _DownloadVersionDialogState extends State<DownloadVersionDialog> {
     }
 
     _status.value = _DownloadStatus.error;
-    WindowsTaskbar.setProgressMode(TaskbarProgressMode.noProgress);
+    if(Platform.isWindows) WindowsTaskbar.setProgressMode(TaskbarProgressMode.noProgress);
     _error = error;
   }
 
@@ -199,7 +199,7 @@ class _DownloadVersionDialogState extends State<DownloadVersionDialog> {
 
     _status.value = message.extracting ? _DownloadStatus.extracting : _DownloadStatus.downloading;
     if(message.progress >= 0) {
-      WindowsTaskbar.setProgress(message.progress.round(), 100);
+      if(Platform.isWindows) WindowsTaskbar.setProgress(message.progress.round(), 100);
     }
 
     _timeLeft.value = message.timeLeft;
@@ -400,10 +400,18 @@ class _DownloadVersionDialogState extends State<DownloadVersionDialog> {
     if(build != null) {
       _nameController.text = build.gameVersion;
       _nameController.selection = TextSelection.collapsed(offset: build.gameVersion.length);
-      final disks = WindowsDisk.available();
-      if(disks.isNotEmpty) {
-        final bestDisk = disks.reduce((first, second) => first.freeBytesAvailable > second.freeBytesAvailable ? first : second);
-        final pathText = "${bestDisk.path}FortniteBuilds\\${build.gameVersion}";
+      if(Platform.isWindows) {
+        final disks = WindowsDisk.available();
+        if(disks.isNotEmpty) {
+          final bestDisk = disks.reduce((first, second) => first.freeBytesAvailable > second.freeBytesAvailable ? first : second);
+          final pathText = "${bestDisk.path}FortniteBuilds\\${build.gameVersion}";
+          _pathController.text = pathText;
+          _pathController.selection = TextSelection.collapsed(offset: pathText.length);
+        }
+      }else {
+        // ~/Games/FortniteBuilds/<version>, next to where umu keeps its prefixes
+        final home = Platform.environment["HOME"] ?? linuxDataDirectory.path;
+        final pathText = "$home/Games/FortniteBuilds/${build.gameVersion}";
         _pathController.text = pathText;
         _pathController.selection = TextSelection.collapsed(offset: pathText.length);
       }

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:fluent_ui/fluent_ui.dart' hide FluentIcons;
@@ -7,7 +8,9 @@ import 'package:get/get.dart';
 import 'package:reboot_common/common.dart';
 import 'package:reboot_launcher/l10n/reboot_localizations.dart';
 import 'package:reboot_launcher/src/controller/dll_controller.dart';
+import 'package:reboot_launcher/src/controller/linux_controller.dart';
 import 'package:reboot_launcher/src/controller/settings_controller.dart';
+import 'package:reboot_launcher/src/messenger/info_bar.dart';
 import 'package:reboot_launcher/src/pager/page_type.dart';
 import 'package:reboot_launcher/src/util/translations.dart';
 import 'package:reboot_launcher/src/tile/file_setting_tile.dart';
@@ -53,8 +56,147 @@ class _SettingsPageState extends AbstractPageState<SettingsPage> {
     _language,
     _theme,
     _internalFiles,
+    if(Platform.isLinux) _linux,
     _installationDirectory,
   ];
+
+  LinuxController get _linuxController => Get.find<LinuxController>();
+
+  SettingTile get _linux => SettingTile(
+    icon: Icon(
+        FluentIcons.window_console_20_regular
+    ),
+    title: Text(translations.settingsLinuxName),
+    subtitle: Text(translations.settingsLinuxDescription),
+    children: [
+      _linuxText(
+          icon: FluentIcons.play_24_regular,
+          title: translations.settingsLinuxUmuName,
+          description: translations.settingsLinuxUmuDescription,
+          controller: _linuxController.umuRun
+      ),
+      _linuxText(
+          icon: FluentIcons.box_24_regular,
+          title: translations.settingsLinuxProtonName,
+          description: translations.settingsLinuxProtonDescription,
+          controller: _linuxController.protonPath
+      ),
+      _linuxText(
+          icon: FluentIcons.folder_24_regular,
+          title: translations.settingsLinuxPrefixName,
+          description: translations.settingsLinuxPrefixDescription,
+          controller: _linuxController.prefixPath,
+          placeholder: ProtonSettings.prefixDirectory.path
+      ),
+      _linuxText(
+          icon: FluentIcons.tag_24_regular,
+          title: translations.settingsLinuxGameIdName,
+          description: translations.settingsLinuxGameIdDescription,
+          controller: _linuxController.gameId
+      ),
+      _linuxText(
+          icon: FluentIcons.code_24_regular,
+          title: translations.settingsLinuxEnvironmentName,
+          description: translations.settingsLinuxEnvironmentDescription,
+          controller: _linuxController.extraEnvironment,
+          placeholder: "DXVK_HUD=1"
+      ),
+      _linuxText(
+          icon: FluentIcons.plug_connected_24_regular,
+          title: translations.settingsLinuxXmppPortName,
+          description: translations.settingsLinuxXmppPortDescription,
+          controller: _linuxController.xmppPort
+      ),
+      SettingTile(
+        icon: Icon(
+            FluentIcons.bug_24_regular
+        ),
+        title: Text(translations.settingsDeveloperModeName),
+        subtitle: Text(translations.settingsDeveloperModeDescription),
+        contentWidth: null,
+        content: Row(
+          children: [
+            Obx(() => Text(
+                _linuxController.developerMode.value ? translations.on : translations.off
+            )),
+            const SizedBox(
+                width: 16.0
+            ),
+            Obx(() => ToggleSwitch(
+                checked: _linuxController.developerMode.value,
+                onChanged: (value) => _linuxController.developerMode.value = value
+            )),
+          ],
+        ),
+      ),
+      SettingTile(
+          icon: Icon(
+              FluentIcons.arrow_download_24_regular
+          ),
+          title: Text(translations.settingsLinuxPrepareName),
+          subtitle: Text(translations.settingsLinuxPrepareDescription),
+          content: Obx(() => Button(
+            onPressed: _linuxController.preparing.value ? null : _prepareProton,
+            child: Text(translations.settingsLinuxPrepareContent),
+          ))
+      ),
+      SettingTile(
+          icon: Icon(
+              FluentIcons.document_text_24_regular
+          ),
+          title: Text(translations.settingsLinuxLogsName),
+          subtitle: Text(translations.settingsLinuxLogsDescription),
+          content: Button(
+            onPressed: () {
+              ProtonSettings.logsDirectory.createSync(recursive: true);
+              launchUrl(launcherLogFile.parent.uri);
+              launchUrl(ProtonSettings.logsDirectory.uri);
+            },
+            child: Text(translations.settingsLinuxLogsContent),
+          )
+      ),
+    ],
+  );
+
+  SettingTile _linuxText({
+    required IconData icon,
+    required String title,
+    required String description,
+    required TextEditingController controller,
+    String? placeholder
+  }) => SettingTile(
+      icon: Icon(icon),
+      title: Text(title),
+      subtitle: Text(description),
+      content: TextFormBox(
+        placeholder: placeholder ?? title,
+        controller: controller,
+      )
+  );
+
+  Future<void> _prepareProton() async {
+    final infoBar = showRebootInfoBar(
+        translations.settingsLinuxPrepareStarted,
+        loading: true,
+        duration: null
+    );
+    try {
+      await _linuxController.prepare();
+      infoBar.close();
+      showRebootInfoBar(
+          translations.settingsLinuxPrepareSuccess,
+          severity: InfoBarSeverity.success,
+          duration: infoBarLongDuration
+      );
+    }catch(error) {
+      infoBar.close();
+      showRebootInfoBar(
+          translations.settingsLinuxPrepareError(error.toString()),
+          severity: InfoBarSeverity.error,
+          duration: infoBarLongDuration
+      );
+    }
+  }
 
   SettingTile get _internalFiles => SettingTile(
     icon: Icon(

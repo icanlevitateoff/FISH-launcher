@@ -11,13 +11,43 @@ import 'dart:isolate';
 import 'package:uuid/uuid.dart';
 
 
-final File rebootBeforeS20DllFile = File("${dllsDirectory.path}\\reboot.dll");
-final File rebootAboveS20DllFile = File("${dllsDirectory.path}\\rebootS20.dll");
+final File rebootBeforeS20DllFile = File(path.join(dllsDirectory.path, "reboot.dll"));
+final File rebootAboveS20DllFile = File(path.join(dllsDirectory.path, "rebootS20.dll"));
+
+/// FishMP's game server DLL: one DLL for every build (it picks the below/above S20 server itself)
+final File fishServerDllFile = File(path.join(dllsDirectory.path, "fishmp.dll"));
+const String kFishServerDllUrl = "https://github.com/icanlevitateoff/Project-FISH-mp/releases/latest/download/fishmp.dll";
+
+/// Downloads fishmp.dll from Project-FISH-mp's latest release. False if it isn't published or can't be written.
+Future<bool> downloadFishServerDll() async {
+    try {
+        final response = await http.get(Uri.parse(kFishServerDllUrl));
+        if(response.statusCode != 200 || response.bodyBytes.length < 2 || response.bodyBytes[0] != 0x4D || response.bodyBytes[1] != 0x5A) {
+            log("[DLL] fishmp.dll isn't available: status code ${response.statusCode}");
+            return false;
+        }
+
+        await fishServerDllFile.parent.create(recursive: true);
+        final temp = File("${fishServerDllFile.path}.tmp");
+        await temp.writeAsBytes(response.bodyBytes, flush: true);
+        await temp.rename(fishServerDllFile.path);
+        await fishServerDllFile.readAsBytes(); // Check implicitly if antivirus doesn't like it
+        log("[DLL] Downloaded fishmp.dll (${response.bodyBytes.length} bytes)");
+        return true;
+    }catch(error) {
+        log("[DLL] Cannot download fishmp.dll: $error");
+        return false;
+    }
+}
 
 const String kRebootBelowS20DownloadUrl =
     "https://nightly.link/Milxnor/Project-Reboot-3.0/workflows/msbuild/master/Reboot.zip";
 const String kRebootAboveS20DownloadUrl =
     "https://nightly.link/Milxnor/Project-Reboot-3.0/workflows/msbuild/master/RebootS20.zip";
+
+// Referenced by downloadRebootDll but never defined upstream: retry the same mirrors
+const String _kRebootBelowS20FallbackDownloadUrl = kRebootBelowS20DownloadUrl;
+const String _kRebootAboveS20FallbackDownloadUrl = kRebootAboveS20DownloadUrl;
 
 const String kStopBuildDownloadSignal = "kill";
 
@@ -117,7 +147,7 @@ final List<GameBuild> downloadableBuilds = [
 
 Future<void> downloadArchiveBuild(GameBuildDownloadOptions options) async {
     final fileName = options.build.link.substring(options.build.link.lastIndexOf("/") + 1);
-    final outputFile = File("${options.destination.path}\\.build\\$fileName");
+    final outputFile = File(path.join(options.destination.path, ".build", fileName));
     Timer? timer;
     try {
         final stopped = _setupLifecycle(options);
@@ -206,10 +236,7 @@ Future<void> downloadArchiveBuild(GameBuildDownloadOptions options) async {
 
 Future<void> _startAriaServer() async {
     await stopDownloadServer();
-    final aria2c = File("${assetsDirectory.path}\\build\\aria2c.exe");
-    if(!aria2c.existsSync()) {
-        throw "Missing aria2c.exe at ${aria2c.path}";
-    }
+    final aria2c = await _findTool("aria2c", "aria2c.exe", "aria2");
 
     final process = await startProcess(
         executable: aria2c,
@@ -235,6 +262,29 @@ Future<void> _startAriaServer() async {
         await Future.delayed(const Duration(seconds: 1));
     }
     throw "cannot start download server (timeout exceeded)";
+}
+
+// On Windows the arguments go through a batch file, so paths must be quoted.
+// On Linux they are passed as they are.
+String _quote(String value) => Platform.isWindows ? '"$value"' : value;
+
+/// The bundled Windows tool, or on Linux the native one from PATH
+Future<File> _findTool(String linuxName, String windowsName, String archPackage) async {
+    if(Platform.isLinux) {
+        final result = await Process.run("which", [linuxName]);
+        if(result.exitCode == 0) {
+            return File((result.stdout as String).trim());
+        }
+
+        throw "Missing $linuxName: install it with sudo pacman -S $archPackage";
+    }
+
+    final file = File(path.join(assetsDirectory.path, "build", windowsName));
+    if(!file.existsSync()) {
+        throw "Missing $windowsName at ${file.path}";
+    }
+
+    return file;
 }
 
 Future<bool> _isAriaRunning() async {
@@ -311,19 +361,16 @@ Future<void> _extractArchive(Completer<dynamic> stopped, String extension, File 
     Process? process;
     switch (extension.toLowerCase()) {
         case ".zip":
-            final sevenZip = File("${assetsDirectory.path}\\build\\7zip.exe");
-            if(!sevenZip.existsSync()) {
-                throw "Missing 7zip.exe";
-            }
+            final sevenZip = await _findTool("7z", "7zip.exe", "7zip");
 
             process = await startProcess(
                 executable: sevenZip,
                 args: [
                     "x",
                     "-bsp1",
-                    '-o"${options.destination.path}"',
+                    '-o${_quote(options.destination.path)}',
                     "-y",
-                    '"${tempFile.path}"'
+                    _quote(tempFile.path)
                 ],
             );
             var completed = false;
@@ -367,19 +414,16 @@ Future<void> _extractArchive(Completer<dynamic> stopped, String extension, File 
             });
             break;
         case ".rar":
-            final winrar = File("${assetsDirectory.path}\\build\\winrar.exe");
-            if(!winrar.existsSync()) {
-                throw "Missing winrar.exe";
-            }
+            final winrar = await _findTool("unrar", "winrar.exe", "unrar");
 
             process = await startProcess(
                 executable: winrar,
                 args: [
                     "x",
                     "-o+",
-                    '"${tempFile.path}"',
-                    "*.*",
-                    '"${options.destination.path}"'
+                    _quote(tempFile.path),
+                    if(Platform.isWindows) "*.*",
+                    Platform.isWindows ? _quote(options.destination.path) : "${options.destination.path}/"
                 ]
             );
             var completed = false;
@@ -476,12 +520,63 @@ Future<bool> hasRebootDllUpdate(int? lastUpdateMs, {int hours = 24, bool force =
     return force || !exists || (hours > 0 && lastUpdate != null && now.difference(lastUpdate).inHours > hours);
 }
 
+/// Expands a leading ~ (paths typed in the settings), which File doesn't do
+String expandHomeDirectory(String filePath) {
+    final home = Platform.environment["HOME"] ?? Platform.environment["USERPROFILE"];
+    if(home == null || !(filePath == "~" || filePath.startsWith("~/") || filePath.startsWith("~\\"))) {
+        return filePath;
+    }
+
+    return home + filePath.substring(1);
+}
+
+/// FishMP's console build (Project Reboot with CLIENT_ONLY), which works on 26.x
+const String kFishConsoleDllUrl = "https://github.com/icanlevitateoff/Project-FISH-mp/releases/latest/download/console.dll";
+
+/// Upstream's prebuilt console.dll, which crashes 26.x clients
+const int kUpstreamConsoleDllSize = 327168;
+
+/// FISH's fork of Sinum (auth/ in the repository), built into the launcher's assets
+File get bundledAuthDllFile => File(path.join(assetsDirectory.path, "build", "sinum.dll"));
+
+/// Whether [file] should be replaced by the bundled auth redirect DLL
+bool isAuthDllOutdated(File file) {
+    try {
+        final bundled = bundledAuthDllFile;
+        if(!bundled.existsSync() || !file.existsSync()) {
+            return false;
+        }
+
+        if(bundled.lengthSync() != file.lengthSync()) {
+            return true;
+        }
+
+        final a = bundled.readAsBytesSync();
+        final b = file.readAsBytesSync();
+        for(var i = 0; i < a.length; i++) {
+            if(a[i] != b[i]) {
+                return true;
+            }
+        }
+        return false;
+    }catch(_) {
+        return false;
+    }
+}
+
 Future<bool> downloadDependency(GameDll dll, String outputPath) async {
     String? name;
     switch(dll) {
       case GameDll.console:
         name = "console.dll";
       case GameDll.auth:
+          if(await bundledAuthDllFile.exists()) {
+            final output = File(outputPath);
+            await output.parent.create(recursive: true);
+            await bundledAuthDllFile.copy(output.path);
+            log("[DLL] Copied the bundled auth redirect DLL to $outputPath");
+            return true;
+          }
           name = "sinum.dll";
       case GameDll.memoryLeak:
         name = "memory.dll";
@@ -492,7 +587,10 @@ Future<bool> downloadDependency(GameDll dll, String outputPath) async {
         return false;
     }
 
-    final response = await http.get(Uri.parse("https://github.com/Auties00/reboot_launcher/raw/master/gui/dependencies/dlls/$name"));
+    var response = dll == GameDll.console ? await http.get(Uri.parse(kFishConsoleDllUrl)) : null;
+    if(response == null || response.statusCode != 200) {
+        response = await http.get(Uri.parse("https://github.com/Auties00/reboot_launcher/raw/master/gui/dependencies/dlls/$name"));
+    }
     if(response.statusCode != 200) {
         throw Exception("Cannot download $name: status code ${response.statusCode}");
     }
@@ -520,7 +618,7 @@ Future<bool> downloadRebootDll(File file, String url, bool aboveS20) async {
         }
 
         outputDir = await installationDirectory.createTemp("reboot_out");
-        final tempZip = File("${outputDir.path}\\reboot.zip");
+        final tempZip = File(path.join(outputDir.path, "reboot.zip"));
 
         try {
             await tempZip.writeAsBytes(response.bodyBytes, flush: true); // Write reboot.zip to disk

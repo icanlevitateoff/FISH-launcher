@@ -11,7 +11,6 @@ import 'package:reboot_launcher/src/controller/backend_controller.dart';
 import 'package:reboot_launcher/src/controller/dll_controller.dart';
 import 'package:reboot_launcher/src/controller/game_controller.dart';
 import 'package:reboot_launcher/src/controller/hosting_controller.dart';
-import 'package:reboot_launcher/src/controller/server_browser_controller.dart';
 import 'package:reboot_launcher/src/controller/settings_controller.dart';
 import 'package:reboot_launcher/src/pager/page_suggestion.dart';
 import 'package:reboot_launcher/src/util/matchmaker.dart';
@@ -43,7 +42,6 @@ class _RebootPagerState extends State<RebootPager> with WindowListener, Automati
   final BackendController _backendController = Get.find<BackendController>();
   final GameController _gameController = Get.find<GameController>();
   final HostingController _hostingController = Get.find<HostingController>();
-  final ServerBrowserController _serverBrowserController = Get.find<ServerBrowserController>();
   final SettingsController _settingsController = Get.find<SettingsController>();
   final DllController _dllController = Get.find<DllController>();
   final GlobalKey _searchKey = GlobalKey();
@@ -138,12 +136,6 @@ class _RebootPagerState extends State<RebootPager> with WindowListener, Automati
     }
 
     try {
-      await _serverBrowserController.removeServer(_hostingController.uuid);
-    }catch(error) {
-      log("[HOSTING] Cannot discard server on exit: $error");
-    }
-
-    try {
       await _backendController.stop();
     }catch(error) {
       log("[BACKEND] Cannot stop backend on exit: $error");
@@ -167,6 +159,15 @@ class _RebootPagerState extends State<RebootPager> with WindowListener, Automati
       log("[ARIA] Cannot stop aria server on exit: $error");
     }
 
+    if(Platform.isLinux) {
+      try {
+        await ProtonBroker.instance.shutdown();
+      }catch(error) {
+        log("[PROTON] Cannot stop Proton on exit: $error");
+      }
+    }
+
+    flushLog();
     exit(0);
   }
 
@@ -527,13 +528,13 @@ class _RebootPagerState extends State<RebootPager> with WindowListener, Automati
         selectionHeightStyle: BoxHeightStyle.max,
         itemBuilder: (context, item) => ListTile(
             onPressed: () {
-              pageIndex.value = item.value.pageIndex;
+              pageIndex.value = item.value!.pageIndex;
               _searchController.clear();
               _searchFocusNode.unfocus();
             },
             leading: item.child,
             title: Text(
-                item.value.name,
+                item.value!.name,
                 overflow: TextOverflow.clip,
                 maxLines: 1
             )

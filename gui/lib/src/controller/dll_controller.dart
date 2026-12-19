@@ -11,6 +11,7 @@ import 'package:reboot_launcher/src/messenger/info_bar.dart';
 import 'package:reboot_launcher/src/page/settings_page.dart';
 import 'package:reboot_launcher/src/util/translations.dart';
 import 'package:version/version.dart';
+import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as path;
 import 'package:reboot_launcher/src/controller/game_controller.dart';
 import 'package:reboot_launcher/src/controller/hosting_controller.dart';
@@ -87,6 +88,14 @@ class DllController extends GetxController {
           timestamp.value,
           force: force
       );
+      if(needsUpdate || !fishServerDllFile.existsSync()) {
+        if(await downloadFishServerDll()) {
+          timestamp.value = DateTime.now().millisecondsSinceEpoch;
+          status.value = UpdateStatus.success;
+          _listenToFileEvents(GameDll.gameServer);
+          return true;
+        }
+      }
       if(!needsUpdate) {
         status.value = UpdateStatus.success;
         _listenToFileEvents(GameDll.gameServer);
@@ -164,18 +173,22 @@ class DllController extends GetxController {
     switch(dll){
       case GameDll.gameServer:
         if(customGameServer.value) {
-          return (File(customGameServerDll.text), true);
+          return (File(expandHomeDirectory(customGameServerDll.text)), true);
+        }
+
+        if(fishServerDllFile.existsSync()) {
+          return (fishServerDllFile, false);
         }
 
         return (_isS20(version) ? rebootAboveS20DllFile : rebootBeforeS20DllFile, false);
       case GameDll.console:
-        final ue4ConsoleFile = File(unrealEngineConsoleDll.text);
+        final ue4ConsoleFile = File(expandHomeDirectory(unrealEngineConsoleDll.text));
         return (ue4ConsoleFile, canonicalize(ue4ConsoleFile.path) != defaultPath);
       case GameDll.auth:
-        final backendFile = File(backendDll.text);
+        final backendFile = File(expandHomeDirectory(backendDll.text));
         return (backendFile, canonicalize(backendFile.path) != defaultPath);
       case GameDll.memoryLeak:
-        final memoryFile = File(memoryLeakDll.text);
+        final memoryFile = File(expandHomeDirectory(memoryLeakDll.text));
         return (memoryFile, canonicalize(memoryFile.path) != defaultPath);
     }
   }
@@ -204,13 +217,13 @@ class DllController extends GetxController {
   String getDefaultDllPath(GameDll dll) {
     switch(dll) {
       case GameDll.console:
-        return "${dllsDirectory.path}\\console.dll";
+        return path.join(dllsDirectory.path, "console.dll");
       case GameDll.auth:
-        return "${dllsDirectory.path}\\sinum.dll";
+        return path.join(dllsDirectory.path, "sinum.dll");
       case GameDll.gameServer:
-        return "${dllsDirectory.path}\\reboot.dll";
+        return path.join(dllsDirectory.path, "reboot.dll");
       case GameDll.memoryLeak:
-        return "${dllsDirectory.path}\\memory.dll";
+        return path.join(dllsDirectory.path, "memory.dll");
     }
   }
 
@@ -220,6 +233,25 @@ class DllController extends GetxController {
     try {
       if (dll == GameDll.gameServer) {
         return await updateGameServerDll(silent: silent);
+      }
+
+      if(dll == GameDll.auth && !force && isAuthDllOutdated(File(filePath))) {
+        log("[DLL] $dll differs from the bundled one, replacing it");
+        force = true;
+        silent = true;
+      }
+
+      if(dll == GameDll.console && !force && File(filePath).existsSync() && File(filePath).lengthSync() == kUpstreamConsoleDllSize) {
+        try {
+          final head = await http.head(Uri.parse(kFishConsoleDllUrl));
+          if(head.statusCode == 200) {
+            log("[DLL] Replacing upstream's console.dll with FishMP's");
+            force = true;
+            silent = true;
+          }
+        }catch(_) {
+          // Keep upstream's
+        }
       }
 
       if(!force && File(filePath).existsSync()) {

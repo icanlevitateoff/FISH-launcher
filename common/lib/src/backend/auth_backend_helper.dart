@@ -7,10 +7,55 @@ import 'package:reboot_common/common.dart';
 import 'package:shelf/shelf_io.dart';
 import 'package:shelf_proxy/shelf_proxy.dart';
 import 'package:sync/semaphore.dart';
+import 'package:path/path.dart' as path;
 
-final Directory backendDirectory = Directory("${assetsDirectory.path}\\backend");
-final File backendStartExecutable = File("${backendDirectory.path}\\lawinserver.exe");
-final File matchmakerConfigFile = File("${backendDirectory.path}\\Config\\config.ini");
+final Directory backendDirectory = _resolveBackendDirectory();
+
+Directory _resolveBackendDirectory() {
+  final bundled = Directory(path.join(assetsDirectory.path, "backend"));
+  if(!Platform.isLinux) {
+    return bundled;
+  }
+
+  // The bundle is read-only on Linux, but the backend writes its config:
+  // keep a copy in the data directory. When the bundled backend changes
+  // (another launcher build), refresh everything but the user's data.
+  final writable = Directory(path.join(installationDirectory.path, "backend"));
+  try {
+    if(bundled.existsSync()) {
+      final bundledExecutable = File(path.join(bundled.path, "lawinserver.exe"));
+      final stampFile = File(path.join(writable.path, ".bundle"));
+      final stamp = bundledExecutable.existsSync()
+          ? "${bundledExecutable.lengthSync()}:${bundledExecutable.lastModifiedSync().millisecondsSinceEpoch}"
+          : "";
+      final updated = !stampFile.existsSync() || stampFile.readAsStringSync() != stamp;
+      if(updated) {
+        log("[BACKEND] Refreshing ${writable.path} from the bundled backend");
+      }
+
+      for(final entity in bundled.listSync(recursive: true, followLinks: true)) {
+        if(entity is! File) {
+          continue;
+        }
+
+        final relative = path.relative(entity.path, from: bundled.path);
+        final target = File(path.join(writable.path, relative));
+        final userData = const ["Config", "profiles", "ClientSettings"].contains(path.split(relative).first);
+        if(!target.existsSync() || (updated && !userData)) {
+          target.parent.createSync(recursive: true);
+          entity.copySync(target.path);
+        }
+      }
+      writable.createSync(recursive: true);
+      stampFile.writeAsStringSync(stamp);
+    }
+  }catch(error) {
+    log("[BACKEND] Cannot copy the backend to ${writable.path}: $error");
+  }
+  return writable;
+}
+final File backendStartExecutable = File(path.join(backendDirectory.path, "lawinserver.exe"));
+final File matchmakerConfigFile = File(path.join(backendDirectory.path, "Config", "config.ini"));
 final Semaphore _semaphore = Semaphore();
 String? _lastIp;
 String? _lastPort;
@@ -92,7 +137,17 @@ Stream<AuthBackendResult> startAuthBackend({
     }
 
     yield AuthBackendResult(AuthBackendResultType.startPingingLocal);
-    final uriResult = await _ping(kDefaultBackendHost, kDefaultBackendPort);
+    var uriResult = await _ping(kDefaultBackendHost, kDefaultBackendPort);
+    if(uriResult == null && process != null) {
+      // The embedded backend needs a moment to listen, much longer under Proton:
+      // keep pinging while it's alive instead of killing it right away
+      var exited = false;
+      process.exitCode.then((_) => exited = true);
+      for(var attempt = 0; attempt < 60 && uriResult == null && !exited; attempt++) {
+        await Future.delayed(const Duration(seconds: 1));
+        uriResult = await _ping(kDefaultBackendHost, kDefaultBackendPort);
+      }
+    }
     if(uriResult == null) {
       yield AuthBackendResult(AuthBackendResultType.startPingError);
       process?.kill(ProcessSignal.sigterm);
@@ -148,7 +203,7 @@ Stream<AuthBackendResult> stopAuthBackend({required AuthBackendType type, requir
       case AuthBackendType.embedded:
         final process = implementation?.process;
         if(process != null) {
-          Process.killPid(process.pid, ProcessSignal.sigterm);
+          killProcessById(process.pid, ProcessSignal.sigterm);
         }
         break;
       case AuthBackendType.remote:

@@ -12,6 +12,8 @@ express.get("/fortnite/api/matchmaking/session/findPlayer/*", async (req, res) =
 })
 
 express.get("/fortnite/api/game/v2/matchmakingservice/ticket/player/*", async (req, res) => {
+    // Newer clients (26.30) don't send cookies back: remember the net CL here too
+    global.lastBuildUniqueId = req.query.bucketId.split(":")[0];
     res.cookie("currentbuildUniqueId", req.query.bucketId.split(":")[0]);
 
     res.json({
@@ -56,7 +58,7 @@ express.get("/fortnite/api/matchmaking/session/:session_id", async (req, res) =>
           "PLAYLISTNAME_s": "Playlist_DefaultSolo",
           "SESSIONKEY_s": functions.MakeID().replace(/-/ig, "").toUpperCase(),
           "TENANT_s": "Fortnite",
-          "BEACONPORT_i": 15009
+          "BEACONPORT_i": Number(config.GameServer.port)
         },
         "publicPlayers": [],
         "privatePlayers": [],
@@ -69,7 +71,7 @@ express.get("/fortnite/api/matchmaking/session/:session_id", async (req, res) =>
         "usesPresence": false,
         "allowJoinViaPresence": true,
         "allowJoinViaPresenceFriendsOnly": false,
-        "buildUniqueId": req.cookies.currentbuildUniqueId || "0", // buildUniqueId is different for every build, this uses the netver of the version you're currently using
+        "buildUniqueId": req.cookies.currentbuildUniqueId || global.lastBuildUniqueId || "0", // buildUniqueId is different for every build, this uses the netver of the version you're currently using
         "lastUpdated": new Date().toISOString(),
         "started": false
       })

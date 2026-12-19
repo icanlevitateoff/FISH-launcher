@@ -13,7 +13,6 @@ import 'package:reboot_launcher/src/controller/backend_controller.dart';
 import 'package:reboot_launcher/src/controller/dll_controller.dart';
 import 'package:reboot_launcher/src/controller/game_controller.dart';
 import 'package:reboot_launcher/src/controller/hosting_controller.dart';
-import 'package:reboot_launcher/src/controller/server_browser_controller.dart';
 import 'package:reboot_launcher/src/message/backend.dart';
 import 'package:reboot_launcher/src/util/matchmaker.dart';
 import 'package:reboot_launcher/src/util/translations.dart';
@@ -41,7 +40,6 @@ class _LaunchButtonState extends State<LaunchButton> {
   final HostingController _hostingController = Get.find<HostingController>();
   final BackendController _backendController = Get.find<BackendController>();
   final DllController _dllController = Get.find<DllController>();
-  final ServerBrowserController _serverBrowserController = Get.find<ServerBrowserController>();
 
   InfoBarEntry? _gameClientInfoBar;
   InfoBarEntry? _gameServerInfoBar;
@@ -251,7 +249,6 @@ class _LaunchButtonState extends State<LaunchButton> {
         child: linkedHosting
     );
     if(host){
-      _serverBrowserController.removeServer(_hostingController.uuid);
       _hostingController.instance.value = instance;
     }else{
       _gameController.instance.value = instance;
@@ -301,12 +298,21 @@ class _LaunchButtonState extends State<LaunchButton> {
     }
 
     log("[${host ? 'HOST' : 'GAME'}] Generating instance args...");
+    if(Platform.isLinux) {
+      // Shipping clients (26.30) ignore [Core.Log] too: take out what earlier builds wrote
+      try {
+        await syncDeveloperLogConfig(false);
+      }catch(error) {
+        log("[${host ? 'HOST' : 'GAME'}] Cannot update the developer log config: $error");
+      }
+    }
     final gameArgs = createRebootArgs(
         host ? _hostingController.accountUsername.text : _gameController.username.text,
         host ? _hostingController.accountPassword.text : _gameController.password.text,
         host,
         headless,
-        false,
+        // Developer mode (Linux): pass -log so the game logs verbosely
+        ProtonSettings.developerMode,
         host ? _hostingController.customLaunchArgs.text : _gameController.customLaunchArgs.text
     );
     log("[${host ? 'HOST' : 'GAME'}] Generated game args: ${gameArgs.join(" ")}");
@@ -446,7 +452,11 @@ class _LaunchButtonState extends State<LaunchButton> {
         await _injectOrShowError(GameDll.memoryLeak, host);
       }
       if(!host){
-        await _injectOrShowError(GameDll.console, host);
+        if(_supportsConsoleDll(instance.version)) {
+          await _injectOrShowError(GameDll.console, host);
+        }else {
+          log("[GAME] Not injecting the console DLL: it crashes on ${instance.version}");
+        }
         _onGameClientInjected();
       }else {
         final gameServerPort = int.tryParse(_dllController.gameServerPort.text);
@@ -456,6 +466,25 @@ class _LaunchButtonState extends State<LaunchButton> {
         await _injectOrShowError(GameDll.gameServer, host);
         _onGameServerInjected();
       }
+    }
+  }
+
+  // Upstream's prebuilt console.dll reads a null string and crashes the client on 26.30;
+  // FishMP's console build works there
+  bool _supportsConsoleDll(String version) {
+    try {
+      final file = File(expandHomeDirectory(_dllController.unrealEngineConsoleDll.text));
+      if(file.existsSync() && file.lengthSync() != kUpstreamConsoleDllSize) {
+        return true;
+      }
+    }catch(_) {
+      // Fall through to the version check
+    }
+
+    try {
+      return Version.parse(version).major < 26;
+    } on FormatException catch(_) {
+      return !version.trim().startsWith("26.");
     }
   }
 
@@ -512,8 +541,6 @@ class _LaunchButtonState extends State<LaunchButton> {
         return;
       }
 
-      final serverBrowserEntry = await _hostingController.createServerBrowserEntry();
-      await _serverBrowserController.addServer(serverBrowserEntry);
       showRebootInfoBar(
           translations.gameServerStarted,
           severity: InfoBarSeverity.success,
@@ -631,10 +658,6 @@ class _LaunchButtonState extends State<LaunchButton> {
 
     log("[${host ? 'HOST' : 'GAME'}] Called stop with reason $reason, error data $error $stackTrace");
     log("[${host ? 'HOST' : 'GAME'}] Caller: ${StackTrace.current}");
-    if(host) {
-      _serverBrowserController.removeServer(_hostingController.uuid);
-    }
-
     if(reason == _StopReason.normal) {
       instance?.launched = true;
     }
@@ -692,7 +715,7 @@ class _LaunchButtonState extends State<LaunchButton> {
           if(instance != null && !instance.launched) {
             final injectedDlls = instance.injectedDlls;
             showRebootInfoBar(
-              translations.corruptedVersionError(injectedDlls.isEmpty ? translations.none : injectedDlls.map((element) => element.name).join(", ")),
+              _corruptedVersionMessage(injectedDlls),
               severity: InfoBarSeverity.error,
               duration: infoBarLongDuration,
             );
@@ -701,7 +724,7 @@ class _LaunchButtonState extends State<LaunchButton> {
         case _StopReason.corruptedVersionError:
           final injectedDlls = instance?.injectedDlls ?? [];
           showRebootInfoBar(
-              translations.corruptedVersionError(injectedDlls.isEmpty ? translations.none : injectedDlls.map((element) => element.name).join(", ")),
+              _corruptedVersionMessage(injectedDlls),
               severity: InfoBarSeverity.error,
               duration: infoBarLongDuration,
               action: Button(
@@ -884,4 +907,10 @@ enum _StopReason {
   crash;
 
   bool get isError => name.contains("Error");
+}
+
+String _corruptedVersionMessage(Iterable<GameDll> injectedDlls) {
+  final message = translations.corruptedVersionError(injectedDlls.isEmpty ? translations.none : injectedDlls.map((element) => element.name).join(", "));
+  // The Linux cause seen so far: a stale Proton container after a system upgrade
+  return Platform.isLinux ? "$message. ${translations.linuxGameStartCrashHint}" : message;
 }
