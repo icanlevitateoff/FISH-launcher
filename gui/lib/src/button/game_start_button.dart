@@ -299,9 +299,9 @@ class _LaunchButtonState extends State<LaunchButton> {
 
     log("[${host ? 'HOST' : 'GAME'}] Generating instance args...");
     if(Platform.isLinux) {
-      // Developer mode: verbose join/profile logs (shipping clients ignore -LogCmds and -ini)
+      // Shipping clients (26.30) ignore [Core.Log] too: take out what earlier builds wrote
       try {
-        await syncDeveloperLogConfig(ProtonSettings.developerMode);
+        await syncDeveloperLogConfig(false);
       }catch(error) {
         log("[${host ? 'HOST' : 'GAME'}] Cannot update the developer log config: $error");
       }
