@@ -1,14 +1,16 @@
-![Banner](https://i.imgur.com/p0P4tcI.png)
 
-GUI and CLI Launcher for [Project Reboot](https://github.com/Milxnor/Project-Reboot-3.0/)
-Join our discord at https://discord.gg/reboot
+GUI and CLI Launcher for [Project FISH](https://github.com/icanlevitateoff/Project-FISH-mp/)
+
+Join our [Discord](https://discord.gg/rebootmp)
+
+Install the launcher easily from the [releases](https://github.com/icanlevitateoff/FISH-launcher/releases) section
 
 ## Modules
 
 - COMMON: Shared business logic for CLI and GUI modules
+  
 - CLI: Work in progress command line interface to host a Fortnite Server on a Windows VPS easily, developed in Dart
+  
 - GUI: Stable graphical user interface to play and host Fortnite S0-14
 
-## Installation
 
-Check the releases section
