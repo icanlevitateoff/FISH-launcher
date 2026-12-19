@@ -298,6 +298,14 @@ class _LaunchButtonState extends State<LaunchButton> {
     }
 
     log("[${host ? 'HOST' : 'GAME'}] Generating instance args...");
+    if(Platform.isLinux) {
+      // Developer mode: verbose join/profile logs (shipping clients ignore -LogCmds and -ini)
+      try {
+        await syncDeveloperLogConfig(ProtonSettings.developerMode);
+      }catch(error) {
+        log("[${host ? 'HOST' : 'GAME'}] Cannot update the developer log config: $error");
+      }
+    }
     final gameArgs = createRebootArgs(
         host ? _hostingController.accountUsername.text : _gameController.username.text,
         host ? _hostingController.accountPassword.text : _gameController.password.text,
