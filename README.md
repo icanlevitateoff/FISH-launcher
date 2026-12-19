@@ -1,10 +1,9 @@
-![Banner](https://i.imgur.com/p0P4tcI.png)
 
-GUI and CLI Launcher for [Project Reboot](https://github.com/Milxnor/Project-Reboot-3.0/)
+GUI and CLI Launcher for [Project FISH](https://github.com/icanlevitateoff/Project-FISH-mp/)
 
 Join our [Discord](https://discord.gg/rebootmp)
 
-Install the launcher easily from the [releases](https://github.com/Auties00/Reboot-Launcher/releases/) section
+Install the launcher easily from the [releases](https://github.com/icanlevitateoff/FISH-launcher/releases) section
 
 ## Modules
 
@@ -14,12 +13,4 @@ Install the launcher easily from the [releases](https://github.com/Auties00/Rebo
   
 - GUI: Stable graphical user interface to play and host Fortnite S0-14
 
-## Preview 
 
-- GUI
-  
-![Registrazione 2025-03-24 194421](https://github.com/user-attachments/assets/f3452969-76ba-49e7-b707-42754bacad70)
-
-- CLI
-  
-Coming soon!
